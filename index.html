@@ -448,7 +448,8 @@
     .famtd .tin{padding:8px 2px}
   }
   /* Silbentrennung statt Umbruch mitten im Wort */
-  #kidWeek .ww,.ev .n,.ttl,.bubble .cap{overflow-wrap:normal;word-break:normal;-webkit-hyphens:auto;hyphens:auto}
+  .ev .n,.ttl,.bubble .cap{overflow-wrap:normal;word-break:normal;-webkit-hyphens:auto;hyphens:auto}
+  #kidWeek .ww{overflow-wrap:normal;word-break:normal;-webkit-hyphens:manual;hyphens:manual;padding:0 2px}
 
   /* ---------- Kleines Tablet (z. B. iPad 9,7" quer: 1024 x 748): alles auf einen Blick ---------- */
   @media (min-width: 901px) and (max-width: 1199px){
@@ -465,6 +466,7 @@
     .col{gap:12px}.kidzone{padding:10px;gap:10px;border-radius:28px}
     .card{padding:14px 16px}.adult .card{padding:12px 14px}.card h2{font-size:17px;margin-bottom:8px}
     .adultrow{gap:12px}
+    #app #kidWeek .ww{font-size:13px}
     /* schmale Terminspalte: Uhrzeit über den Titel, damit der Titel die volle Breite hat */
     .famcal .ev{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-areas:"ic t" "ic m";column-gap:10px;row-gap:0}
     .famcal .ev .ic{grid-area:ic}.famcal .ev .evt{grid-area:t;text-align:left;font-size:12px;line-height:1.2}.famcal .ev .evm{grid-area:m;min-width:0}
@@ -1103,7 +1105,61 @@ function fitTodos() {
   const txt = [n ? `+ ${n} weitere` : "", later ? `${later} später` : ""].filter(Boolean).join(" · ");
   $("famTdMore").innerHTML = txt ? `<a class="fitmore" href="#todos">${txt} →</a>` : "";
 }
-addEventListener("resize", () => { fitFam(); fitTodos(); });
+addEventListener("resize", () => { fitFam(); fitTodos(); fitWeekLabels(); });
+/* Einfache deutsche Silbentrennung mit weichen Trennstrichen (Safari trennt in schmalen Spalten nicht zuverlässig).
+   Regel: zwischen zwei Vokalgruppen wird vor dem letzten Konsonanten getrennt (Schwim-men, Vor-le-se-stun-de). */
+const HY_V = /[aeiouyäöü]/i;
+// Wortanfänge, die als Silbenbeginn gelten (Spiel-platz, Vor-le-se-stun-de)
+const HY_ON = ["schl","schm","schn","schr","schw","spr","str","sch","sp","st","pl","pr","bl","br","tr","dr","kl","kr","gl","gr","fl","fr","zw","ch","ph"];
+// häufige zweite Wortteile (Zahn-arzt, Eltern-abend, Geburts-tag)
+const HY_TAIL = ["tag","arzt","abend","essen","ausflug","eis","oma","opa","unterricht","arbeit","ende","amt","obst","abholen","einkauf","auto"];
+function hyphenDe(word) {
+  if (word.length < 6 || !/^[a-zäöüß]+$/i.test(word)) return word;
+  const low = word.toLowerCase(), tail = HY_TAIL.find((t) => low.endsWith(t) && low.length - t.length >= 3);
+  if (tail) { const cut = word.length - tail.length; return hyphenDe(word.slice(0, cut)) + "\u00AD" + hyphenDe(word.slice(cut)); }
+  const units = []; // Buchstabengruppen: sch/ch/ck/ph/qu als ein Konsonant, Vokalfolgen als ein Vokal
+  for (let i = 0; i < word.length;) {
+    const m = low.slice(i).match(/^(sch|ch|ck|ph|qu)/);
+    if (m) { units.push({ t: word.substr(i, m[1].length), v: false }); i += m[1].length; continue; }
+    const v = HY_V.test(word[i]);
+    if (v && units.length && units[units.length - 1].v) units[units.length - 1].t += word[i]; else units.push({ t: word[i], v });
+    i++;
+  }
+  const breaks = new Set(); // Index der Einheit, vor der getrennt wird
+  let lastV = -1;
+  units.forEach((u, k) => {
+    if (!u.v) return;
+    if (lastV >= 0 && k - lastV > 1) {
+      // Konsonanten dazwischen: längsten gültigen Silbenanfang an die nächste Silbe geben, sonst nur den letzten
+      let b = k - 1;
+      for (let j = lastV + 1; j < k - 1; j++) { const on = units.slice(j, k).map((x) => x.t).join("").toLowerCase(); if (HY_ON.includes(on)) { b = j; break; } }
+      breaks.add(b);
+    }
+    lastV = k;
+  });
+  let out = "", len = 0;
+  units.forEach((u, k) => {
+    if (breaks.has(k) && len >= 2 && word.length - len >= 2) out += "\u00AD";
+    out += u.t; len += u.t.length;
+  });
+  return out;
+}
+/* Wochenkalender: Wörter trennen; passt ein Teil trotzdem nicht in die Spalte, wird die Schrift dieses Eintrags kleiner */
+function fitWeekLabels() {
+  document.querySelectorAll("#kidWeek .ww, #kidWeek .wf").forEach((el) => {
+    el.style.fontSize = "";
+    if (!isWall() || !el.offsetWidth) return;
+    if (!el.dataset.hy) { el.textContent = el.textContent.split(" ").map(hyphenDe).join(" "); el.dataset.hy = "1"; }
+    const col = el.closest(".wd") || el.parentElement, cs = getComputedStyle(col);
+    const w = col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4; // Spaltenbreite
+    const parts = el.textContent.split(/[\s\u00AD]+/).filter(Boolean);
+    const widest = () => Math.max(...parts.map((p) => { const sp = document.createElement("span"); sp.textContent = p + "-";
+      sp.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:inherit"; el.appendChild(sp);
+      const x = sp.getBoundingClientRect().width; sp.remove(); return x; }));
+    let fs = parseFloat(getComputedStyle(el).fontSize), n = 0;
+    while (widest() > w + 0.5 && fs > 10 && n++ < 16) { fs -= 1; el.style.fontSize = fs + "px"; }
+  });
+}
 function famEvHtml(e) {
   const w = splitWho(e.title), p = picFor(w.title, "");
   const now = clock(), soon = !e.allDay && e.end > now && e.start - now < 60 * 6e4, past = !e.allDay && e.end <= now;
@@ -1172,7 +1228,7 @@ function renderKid() {
     }
     return w;
   };
-  $("kidWeek").innerHTML = week(false);
+  $("kidWeek").innerHTML = week(false); requestAnimationFrame(fitWeekLabels);
   $("kWeek").innerHTML = week(true);
 
   if (mode === "kid") renderTasks();
