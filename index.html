@@ -1113,7 +1113,7 @@ function fitRows(list, rowSel, reserve) {
   const top = list.getBoundingClientRect().top, max = list.clientHeight;
   if (!rows.length || rows[rows.length - 1].getBoundingClientRect().bottom - top <= max + 1) return 0;
   let hidden = 0;
-  rows.forEach((r) => { if (r.getBoundingClientRect().bottom - top > max - reserve) { r.style.display = "none"; hidden++; } });
+  rows.forEach((r) => { if (r.getBoundingClientRect().bottom - top > max - reserve - 4) { r.style.display = "none"; hidden++; } });
   list.querySelectorAll(".day").forEach((d) => { if (![...d.querySelectorAll(rowSel)].some((r) => r.style.display !== "none")) d.style.display = "none"; });
   return hidden;
 }
@@ -1134,7 +1134,19 @@ function fitTodos() {
   if (n) { label(n); n = fitRows($("famTdList"), ".trow", 0); label(n); }
 }
 addEventListener("resize", () => { fitFam(); fitTodos(); fitWeekLabels(); });
-if (window.ResizeObserver) { new ResizeObserver(() => fitFam()).observe($("famList")); new ResizeObserver(() => fitTodos()).observe($("famTdList")); }
+/* Listen neu einpassen, wenn sich ihre Größe ändert. Nur bei echter Änderung und erst im nächsten Bild,
+   sonst meldet Safari eine ResizeObserver-Schleife ("Script error.") */
+(() => {
+  if (!window.ResizeObserver) return;
+  const watch = (el, fn) => { let last = "", queued = false;
+    new ResizeObserver(() => { const k = el.clientWidth + "x" + el.clientHeight; if (k === last || queued) return; last = k; queued = true;
+      requestAnimationFrame(() => { queued = false; fn(); }); }).observe(el); };
+  watch($("famList"), fitFam); watch($("famTdList"), fitTodos);
+})();
+// nach dem Laden der Schrift (Nunito) ändern sich die Zeilenhöhen: dann neu einpassen
+const refitAll = () => { fitFam(); fitTodos(); fitWeekLabels(); };
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitAll);
+addEventListener("load", () => setTimeout(refitAll, 300));
 /* Einfache deutsche Silbentrennung mit weichen Trennstrichen (Safari trennt in schmalen Spalten nicht zuverlässig).
    Regel: zwischen zwei Vokalgruppen wird vor dem letzten Konsonanten getrennt (Schwim-men, Vor-le-se-stun-de). */
 const HY_V = /[aeiouyäöü]/i;
@@ -2004,7 +2016,7 @@ const isWall = () => window.matchMedia("(min-width: 900px)").matches;
 (() => { const hd = document.querySelector("header"); if (!hd) return;
   const fit = () => document.documentElement.style.setProperty("--hh", Math.ceil(hd.getBoundingClientRect().height) + "px");
   fit(); addEventListener("resize", fit); addEventListener("orientationchange", () => setTimeout(fit, 300));
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(hd); })();
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fit)).observe(hd); })();
 function armIdle() {
   clearTimeout(idleTimer);
   if (mode !== "wand" && isWall()) idleTimer = setTimeout(() => setMode("wand"), IDLE_MIN[mode] * 60000);
@@ -2132,9 +2144,12 @@ function bootErr(msg) {
   let el = document.getElementById("bootErr");
   if (!el) { el = document.createElement("div"); el.id = "bootErr"; document.body.appendChild(el);
     el.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;background:#fde2dd;color:#7a1f12;border-radius:14px;padding:10px 14px;font:700 13px/1.35 Nunito,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.15)"; }
-  el.textContent = "⚠︎ " + msg;
+  el.textContent = "⚠︎ " + msg + "  (antippen zum Schließen)";
+  el.onclick = () => el.remove();
 }
-window.addEventListener("error", (e) => bootErr("Fehler: " + (e.message || e)));
+// Harmlose Browser-Meldungen nicht als Fehler anzeigen (ResizeObserver-Schleife, "Script error." ohne Herkunft)
+const benignErr = (e) => /ResizeObserver loop/i.test(e.message || "") || ((e.message || "") === "Script error." && !e.filename && !e.lineno);
+window.addEventListener("error", (e) => { if (benignErr(e)) { console.warn("ignoriert:", e.message); return; } bootErr("Fehler: " + (e.message || e)); });
 window.addEventListener("unhandledrejection", (e) => bootErr("Fehler: " + ((e.reason && e.reason.message) || e.reason)));
 const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
 const hasStoredSession = () => { try { return Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
