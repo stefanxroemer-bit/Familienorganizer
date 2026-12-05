@@ -423,12 +423,13 @@
   .err{color:#e5484d;font-size:14px;font-weight:700;margin-top:10px;min-height:18px}
 
   /* ---------- v1.20: Plus-Knöpfe und Dialoge auf der Wand ---------- */
+  .hshop{display:flex;align-items:center;gap:8px;border:0;background:var(--card);border-radius:16px;padding:6px 6px 6px 14px;box-shadow:var(--shadow);cursor:pointer;font:inherit;color:inherit}
+  .hshop .emo{font-size:26px}.hshop .hplus{background:var(--shop);color:#fff;border-radius:12px;width:38px;height:38px;display:grid;place-items:center;font:900 26px/1 Nunito,sans-serif}
+  .hshop .netinfo{font-size:11px;padding:3px 7px}
+  body.m-cook .hshop,body.m-shop .hshop{display:none}
   .plusbtn{margin-left:auto;background:var(--shop);color:#fff;border:0;border-radius:14px;width:44px;height:44px;font:900 28px/1 Nunito,sans-serif;
     display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 14px rgba(255,138,91,.35);flex:none}
   .famtd h2{display:flex;align-items:center}
-  .card.shopbar{flex-direction:row}
-  .shopbar{display:flex;align-items:center;gap:12px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:10px 12px 10px 18px!important;flex:none}
-  .shopbar .emo{font-size:28px}.shopbar .sbt{font-size:18px;font-weight:900}
   .adddlg{display:flex;flex-direction:column;gap:14px}.adddlg h3{margin:0;font-size:22px}
   .adddlg .row{justify-content:flex-end}
   .addfb{min-height:24px;font-size:16px;font-weight:800;line-height:1.4}
@@ -481,6 +482,32 @@
     .ktab{width:56px;height:48px;font-size:26px}
   }
 
+  /* ---------- v1.22: Termine und Aufgaben untereinander, volle Breite, kräftiger ---------- */
+  @media (min-width: 901px){
+    .adult .adultrow{flex-direction:column;gap:12px}
+    .adultrow>.famcal{flex:1.45 1 0}.adultrow>.famtd{flex:1 1 0}
+    .famcal h2,.famtd h2{font-size:20px;margin-bottom:6px}
+    .famcal h2::before,.famtd h2::before{content:"";width:6px;height:22px;border-radius:3px;background:#4f7cff}
+    .famtd h2::before{background:var(--shop)}
+    .famcal .tgrp,.famtd .tgrp{font-size:12px;margin:6px 0 0}.famcal .day{margin-bottom:0}
+    .famcal .tgrp.today{color:#4f7cff}
+    /* Termin: Uhrzeit | Symbol | Titel */
+    .famcal .ev{display:grid!important;grid-template-columns:60px 36px minmax(0,1fr);grid-template-areas:"t ic m";column-gap:10px;align-items:center;padding:4px 2px}
+    .famcal .ev .evt{grid-area:t;text-align:left;font-size:17px!important;font-weight:900;color:var(--text);line-height:1.1;white-space:normal}
+    .famcal .ev .evt.now{color:#e07a1f}
+    .famcal .ev .evt.allday{font-size:12px!important;color:var(--muted)}
+    .famcal .ev .ic{grid-area:ic;width:36px;height:36px;font-size:21px}
+    .famcal .ev .evm{grid-area:m;min-width:0}
+    .famcal .ev .n{font-size:18px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-hyphens:none;hyphens:none}
+    .famcal .ev .meta{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .famcal .ev.past{opacity:.5}
+    /* Aufgabe: Haken | Symbol | Titel + fällig */
+    .famtd .tin{padding:4px 2px;gap:10px}
+    .famtd .tico{width:36px;height:36px;font-size:21px}
+    .famtd .ttl{font-size:18px!important;color:var(--text);display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-hyphens:none;hyphens:none}
+    .famtd .tmeta{font-size:13px}
+  }
+
   /* ---------- Handy ---------- */
   @media (max-width: 900px){
     header{padding:calc(14px + env(safe-area-inset-top)) 16px 6px}
@@ -494,7 +521,6 @@
     .adult .card{flex:none!important}.adultrow{flex-direction:column;flex:none}
 .kidzone .card{flex:none!important}
     #famList{max-height:46vh;overflow-y:auto}
-    .shopbar{margin-bottom:4px}
     .scroll{overflow:visible}
     .kidzone{padding:8px;border-radius:26px}
     .week{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -552,6 +578,7 @@
   </div>
   <div>
     <div class="hright">
+      <button type="button" class="hshop" id="wShopOpen" aria-label="Etwas auf die Einkaufsliste setzen"><span class="emo">🛒</span><span class="hplus">+</span><span class="netinfo"></span></button>
       <button class="gear" id="btnSettings" title="Einstellungen">⚙︎</button>
     </div>
     <div class="sync" id="sync"></div>
@@ -589,9 +616,6 @@
       <div id="famTdMore"></div>
     </section>
     </div>
-    <button type="button" class="card shopbar" id="wShopOpen" aria-label="Etwas auf die Einkaufsliste setzen">
-      <span class="emo">🛒</span><span class="sbt">Einkaufsliste</span><span class="netinfo"></span><span class="plusbtn">+</span>
-    </button>
   </div>
 </main>
 
@@ -1094,18 +1118,23 @@ function fitRows(list, rowSel, reserve) {
   return hidden;
 }
 function fitFam() {
-  const list = $("famList"), n = fitRows(list, ".ev", 34);
+  const list = $("famList");
   let m = $("famMore");
   if (!m) { m = document.createElement("a"); m.id = "famMore"; m.className = "fitmore"; list.after(m);
     m.onclick = () => { list.classList.add("all"); fitFam(); }; }
-  m.textContent = n ? `+ ${n} weitere ${n > 1 ? "Termine" : "Termin"}` : ""; m.style.display = n ? "" : "none";
+  const label = (n) => { m.textContent = n ? `+ ${n} weitere ${n > 1 ? "Termine" : "Termin"}` : ""; m.style.display = n ? "" : "none"; };
+  label(0); let n = fitRows(list, ".ev", 0);
+  if (n) { label(n); n = fitRows(list, ".ev", 0); label(n); } // Hinweis nimmt Platz weg: neu messen
 }
 function fitTodos() {
-  const n = fitRows($("famTdList"), ".trow", 34), later = todos.filter((t) => !t.done && t.due > ymd(addDays(clock(), 1))).length;
-  const txt = [n ? `+ ${n} weitere` : "", later ? `${later} später` : ""].filter(Boolean).join(" · ");
-  $("famTdMore").innerHTML = txt ? `<a class="fitmore" href="#todos">${txt} →</a>` : "";
+  const later = todos.filter((t) => !t.done && t.due > ymd(addDays(clock(), 1))).length;
+  const label = (n) => { const txt = [n ? `+ ${n} weitere` : "", later ? `${later} später` : ""].filter(Boolean).join(" · ");
+    $("famTdMore").innerHTML = txt ? `<a class="fitmore" href="#todos">${txt} →</a>` : ""; };
+  label(0); let n = fitRows($("famTdList"), ".trow", 0);
+  if (n) { label(n); n = fitRows($("famTdList"), ".trow", 0); label(n); }
 }
 addEventListener("resize", () => { fitFam(); fitTodos(); fitWeekLabels(); });
+if (window.ResizeObserver) { new ResizeObserver(() => fitFam()).observe($("famList")); new ResizeObserver(() => fitTodos()).observe($("famTdList")); }
 /* Einfache deutsche Silbentrennung mit weichen Trennstrichen (Safari trennt in schmalen Spalten nicht zuverlässig).
    Regel: zwischen zwei Vokalgruppen wird vor dem letzten Konsonanten getrennt (Schwim-men, Vor-le-se-stun-de). */
 const HY_V = /[aeiouyäöü]/i;
@@ -1167,7 +1196,7 @@ function famEvHtml(e) {
   const meta = e.location ? esc(e.location) : "";
   const dot = w.who ? `<span class="pdot ${w.who}" title="${PEOPLE[w.who]}">${PDOT[w.who]}</span>` : "";
   return `<div class="ev ${isBday(e.title) ? "bday" : ""} ${past ? "past" : ""}"${detAttr(e, p.pic, p.text, w.who)}><span class="ic emo">${p.pic}${dot}</span>
-    <span class="evm"><span class="n">${esc(p.text)}</span>${meta ? `<span class="meta">${meta}</span>` : ""}</span><span class="evt ${soon ? "now" : ""}">${esc(when)}</span></div>`;
+    <span class="evm"><span class="n">${esc(p.text)}</span>${meta ? `<span class="meta">${meta}</span>` : ""}</span><span class="evt ${soon ? "now" : ""} ${e.allDay ? "allday" : ""}">${esc(when)}</span></div>`;
 }
 
 function renderKid() {
