@@ -102,9 +102,9 @@
     #app .kidhero .hellorow,#app .kidhero .quote{grid-column:1/-1}
     #app .kidhero .quote{display:none}
     #app .wear{margin-top:0;padding:0 0 0 12px;border-top:0;border-left:2px dashed rgba(0,0,0,.08);align-self:stretch}
-    #app .clothes{display:grid;grid-template-columns:repeat(3,52px);gap:4px 6px;overflow:visible}
-    #app .cloth{width:52px}#app .cloth .tile{width:44px;height:44px;font-size:26px}
-    #app .cloth span{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52px}
+    #app .clothes{display:flex;flex-wrap:wrap;gap:4px;overflow:visible;max-width:260px}
+    #app .cloth{width:48px}#app .cloth .tile{width:42px;height:42px;font-size:25px}
+    #app .cloth span{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48px}
   }
   .todayrow{display:flex;gap:16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:relative;z-index:1;min-height:150px;padding:4px 2px}
   .bubble{display:flex;flex:none;flex-direction:column;align-items:center;width:132px}
@@ -150,21 +150,26 @@
   /* Wand-Woche wächst mit der verfügbaren Höhe (Tablet klein, großer Bildschirm groß) */
   @media (min-width: 901px){ .weekcard{container-type:size} } /* nur Tablet/PC: am Handy hat die Karte keine feste Höhe */
   #kidWeek .ww{display:none;white-space:normal;text-align:center;font-size:12px;font-weight:800;color:var(--muted);line-height:1.15;
-    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;hyphens:auto}
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;-webkit-hyphens:auto;hyphens:auto}
   #kidWeek .we,.ev,#kidToday .bubble{cursor:pointer}
   #kidWeek .we{display:flex;flex-direction:column;align-items:center}
   @container (min-height: 330px){
     #kidWeek .ww{display:-webkit-box;margin-top:2px}
     #kidWeek .wd .evs,#kidWeek .wd .evs.many{flex-direction:column;flex-wrap:nowrap;gap:6px}
-    #kidWeek .wd .evs .emo,#kidWeek .wd .evs.many .emo{font-size:40px}
+    #kidWeek .wd .evs .emo,#kidWeek .wd .evs.many .emo{font-size:44px}
+    #kidWeek .wd .evs{flex:1;justify-content:space-evenly}#kidWeek .ww{font-size:13px}
     #kidWeek .wd .stk{font-size:38px;padding-bottom:4px}
+  }
+  @container (min-height: 400px){
+    #kidWeek .wd .evs .emo,#kidWeek .wd .evs.many .emo{font-size:52px}
+    #kidWeek .ww{font-size:14px}#kidWeek .wd .top b{font-size:22px}#kidWeek .wd .wx{font-size:26px}#kidWeek .wd .wt{font-size:14px}
   }
   @container (min-height: 470px){
     #kidWeek .wd .top b{font-size:24px}
     #kidWeek .wd .wx{font-size:30px}#kidWeek .wd .wt{font-size:15px}
     #kidWeek .wd .evs{flex:1;justify-content:space-evenly}
-    #kidWeek .wd .evs .emo,#kidWeek .wd .evs.many .emo{font-size:54px}
-    #kidWeek .ww{font-size:13px}
+    #kidWeek .wd .evs .emo,#kidWeek .wd .evs.many .emo{font-size:58px}
+    #kidWeek .ww{font-size:15px}
     #kidWeek .wd .stk{font-size:50px}
   }
   @container (min-height: 620px){
@@ -417,10 +422,38 @@
 
   .err{color:#e5484d;font-size:14px;font-weight:700;margin-top:10px;min-height:18px}
 
+  /* ---------- v1.20: Plus-Knöpfe und Dialoge auf der Wand ---------- */
+  .plusbtn{margin-left:auto;background:var(--shop);color:#fff;border:0;border-radius:14px;width:44px;height:44px;font:900 28px/1 Nunito,sans-serif;
+    display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 14px rgba(255,138,91,.35);flex:none}
+  .famtd h2{display:flex;align-items:center}
+  .card.shopbar{flex-direction:row}
+  .shopbar{display:flex;align-items:center;gap:12px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:10px 12px 10px 18px!important;flex:none}
+  .shopbar .emo{font-size:28px}.shopbar .sbt{font-size:18px;font-weight:900}
+  .adddlg{display:flex;flex-direction:column;gap:14px}.adddlg h3{margin:0;font-size:22px}
+  .adddlg .row{justify-content:flex-end}
+  .addfb{min-height:24px;font-size:16px;font-weight:800;line-height:1.4}
+  .addfb .ok{color:#1f9d6b}.addfb .dup{color:#9a5b00}
+  .addfb div{animation:pop .3s ease both}
+  .seglbl{font-weight:800;color:var(--muted);align-self:center;margin-right:2px}
+  /* Termine und Aufgaben: nur ganze Einträge, Rest als Hinweis */
+  .fitmore{display:block;font-size:14px;font-weight:900;color:var(--shop);padding:8px 2px 0;cursor:pointer;text-decoration:none;flex:none}
+  @media (min-width: 901px){
+    .adult .adultrow{flex:1}
+    .famcal .scroll,.famtd .tdlist{overflow:hidden}
+    .famcal .scroll.all{overflow-y:auto}
+    .famcal .ev{padding:8px 2px;gap:12px}
+    .famcal .ev .ic,.famtd .tico{width:42px;height:42px;font-size:24px;border-radius:12px}
+    .famcal .ev .n,.famtd .ttl{font-size:16px}
+    .famcal .ev .meta,.famtd .tmeta,.famcal .ev .evt{font-size:13px}
+    .famtd .tin{padding:8px 2px}
+  }
+  /* Silbentrennung statt Umbruch mitten im Wort */
+  #kidWeek .ww,.ev .n,.ttl,.bubble .cap{overflow-wrap:normal;word-break:normal;-webkit-hyphens:auto;hyphens:auto}
+
   /* ---------- Kleines Tablet (z. B. iPad 9,7" quer: 1024 x 748): alles auf einen Blick ---------- */
   @media (min-width: 901px) and (max-width: 1199px){
     header{gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 6px}
-    .clock{font-size:44px;letter-spacing:-1px}.date{font-size:15px;white-space:nowrap;margin-top:2px}
+    .clock{font-size:42px;letter-spacing:-1px}.date{font-size:14px;white-space:nowrap;margin-top:1px}
     .modes{gap:2px;padding:4px;border-radius:18px}
     .modes button{padding:6px 9px;font-size:14px;gap:6px;min-height:40px}.modes button .emo{font-size:19px}
     .hright{gap:8px}
@@ -432,6 +465,9 @@
     .col{gap:12px}.kidzone{padding:10px;gap:10px;border-radius:28px}
     .card{padding:14px 16px}.adult .card{padding:12px 14px}.card h2{font-size:17px;margin-bottom:8px}
     .adultrow{gap:12px}
+    /* schmale Terminspalte: Uhrzeit über den Titel, damit der Titel die volle Breite hat */
+    .famcal .ev{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-areas:"ic t" "ic m";column-gap:10px;row-gap:0}
+    .famcal .ev .ic{grid-area:ic}.famcal .ev .evt{grid-area:t;text-align:left;font-size:12px;line-height:1.2}.famcal .ev .evm{grid-area:m;min-width:0}
   }
   @media (min-width: 901px) and (max-height: 820px){
     .hello{font-size:22px;margin-bottom:4px}.hello .emo{font-size:24px}.quote{font-size:13px;margin:-2px 0 6px}
@@ -456,6 +492,7 @@
     .adult .card{flex:none!important}.adultrow{flex-direction:column;flex:none}
 .kidzone .card{flex:none!important}
     #famList{max-height:46vh;overflow-y:auto}
+    .shopbar{margin-bottom:4px}
     .scroll{overflow:visible}
     .kidzone{padding:8px;border-radius:26px}
     .week{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -545,25 +582,14 @@
       <div class="scroll" id="famList"></div>
     </section>
     <section class="card famtd" id="famTodos">
-      <h2>Aufgaben</h2>
-      <form class="add wtdadd" id="wTdAdd" autocomplete="off">
-        <input id="wTdInput" placeholder="Neue Aufgabe …" enterkeyhint="done" maxlength="200">
-        <div class="wwho" id="wTdWho"><button type="button" class="pdot stefan" data-v="stefan" aria-label="Stefan">S</button><button type="button" class="pdot kiara" data-v="kiara" aria-label="Kiara">K</button><button type="button" class="pdot beide on" data-v="beide" aria-label="Beide">👥</button></div>
-        <button type="submit" aria-label="Hinzufügen">+</button>
-      </form>
+      <h2>Aufgaben <button type="button" class="plusbtn" id="wTdOpen" aria-label="Aufgabe anlegen">+</button></h2>
       <div class="tdlist" id="famTdList"></div>
       <div id="famTdMore"></div>
     </section>
     </div>
-    <section class="card shopcard" style="flex:1">
-      <h2>Einkaufsliste <span class="netinfo" style="margin-left:auto"></span></h2>
-      <form class="add" id="addForm" autocomplete="off">
-        <input id="addInput" placeholder="Was fehlt?" enterkeyhint="done" maxlength="120">
-        <button type="submit" aria-label="Hinzufügen">+</button>
-      </form>
-      <div class="chips" id="wChips"></div>
-      <div class="scroll" id="shopList"></div>
-    </section>
+    <button type="button" class="card shopbar" id="wShopOpen" aria-label="Etwas auf die Einkaufsliste setzen">
+      <span class="emo">🛒</span><span class="sbt">Einkaufsliste</span><span class="netinfo"></span><span class="plusbtn">+</span>
+    </button>
   </div>
 </main>
 
@@ -633,6 +659,24 @@
 <section id="vCook" class="hidden">
   <iframe id="cookFrame" title="Römers Küche" allow="screen-wake-lock; clipboard-write"></iframe>
 </section>
+
+<!-- Wand: Plus-Dialoge -->
+<div class="overlay hidden" id="dlgShop">
+  <form class="dialog adddlg" id="addForm" autocomplete="off">
+    <h3><span class="emo">🛒</span> Auf die Einkaufsliste</h3>
+    <div class="add" style="margin:0"><input id="addInput" placeholder="Was fehlt? Mehrere mit Komma" enterkeyhint="done" maxlength="120"><button type="submit" aria-label="Hinzufügen">+</button></div>
+    <div class="addfb" id="addFb"></div>
+    <div class="row"><button type="button" class="btn" id="shopDlgClose">Fertig</button></div>
+  </form>
+</div>
+<div class="overlay hidden" id="dlgWTodo">
+  <form class="dialog adddlg" id="wTdAdd" autocomplete="off">
+    <h3><span class="emo">✅</span> Neue Aufgabe</h3>
+    <div class="add" style="margin:0"><input id="wTdInput" placeholder="Was ist zu tun?" enterkeyhint="done" maxlength="200"><button type="submit" aria-label="Anlegen">+</button></div>
+    <div class="seg" id="wTdWho"><span class="seglbl">Für</span><button type="button" data-v="beide" class="on">Beide</button><button type="button" data-v="stefan">Stefan</button><button type="button" data-v="kiara">Kiara</button></div>
+    <div class="row"><button type="button" class="btn" id="wTdClose">Abbrechen</button></div>
+  </form>
+</div>
 
 <div class="overlay hidden" id="dlgTodo">
   <form class="dialog" id="tdEdit" autocomplete="off">
@@ -1032,7 +1076,34 @@ function renderFamily() {
     html += "</div>";
   }
   $("famList").innerHTML = html;
+  fitFam();
 }
+/* Wand: nur ganze Einträge zeigen, Rest als "+ n weitere" (kein halb abgeschnittener Eintrag) */
+function fitRows(list, rowSel, reserve) {
+  const rows = [...list.querySelectorAll(rowSel)];
+  rows.forEach((r) => { r.style.display = ""; });
+  list.querySelectorAll(".day,.tgrp").forEach((x) => { x.style.display = ""; });
+  if (!isWall() || list.classList.contains("all")) return 0;
+  const top = list.getBoundingClientRect().top, max = list.clientHeight;
+  if (!rows.length || rows[rows.length - 1].getBoundingClientRect().bottom - top <= max + 1) return 0;
+  let hidden = 0;
+  rows.forEach((r) => { if (r.getBoundingClientRect().bottom - top > max - reserve) { r.style.display = "none"; hidden++; } });
+  list.querySelectorAll(".day").forEach((d) => { if (![...d.querySelectorAll(rowSel)].some((r) => r.style.display !== "none")) d.style.display = "none"; });
+  return hidden;
+}
+function fitFam() {
+  const list = $("famList"), n = fitRows(list, ".ev", 34);
+  let m = $("famMore");
+  if (!m) { m = document.createElement("a"); m.id = "famMore"; m.className = "fitmore"; list.after(m);
+    m.onclick = () => { list.classList.add("all"); fitFam(); }; }
+  m.textContent = n ? `+ ${n} weitere ${n > 1 ? "Termine" : "Termin"}` : ""; m.style.display = n ? "" : "none";
+}
+function fitTodos() {
+  const n = fitRows($("famTdList"), ".trow", 34), later = todos.filter((t) => !t.done && t.due > ymd(addDays(clock(), 1))).length;
+  const txt = [n ? `+ ${n} weitere` : "", later ? `${later} später` : ""].filter(Boolean).join(" · ");
+  $("famTdMore").innerHTML = txt ? `<a class="fitmore" href="#todos">${txt} →</a>` : "";
+}
+addEventListener("resize", () => { fitFam(); fitTodos(); });
 function famEvHtml(e) {
   const w = splitWho(e.title), p = picFor(w.title, "");
   const now = clock(), soon = !e.allDay && e.end > now && e.start - now < 60 * 6e4, past = !e.allDay && e.end <= now;
@@ -1463,24 +1534,51 @@ function commit(op) {
   if (DEMO) return;
   const q = getQ(); q.push(op); setQ(q); setNet(); flush();
 }
+// Gleicher Artikel = gleicher Name ohne Emoji, Groß/Klein und Leerzeichen egal
+const itemKey = (n) => baseName(n).toLowerCase().replace(/\s+/g, " ").trim();
+// Fügt Artikel hinzu. Doppelte werden nicht angelegt; schon gekaufte (abgehakte) kommen wieder auf die Liste.
+// Rückgabe: { added: [...], back: [...], dup: [...] } (Namen)
 function addNames(names) {
-  const t = Date.now();
-  const open = new Set(items.filter((i) => !i.done).map((i) => baseName(i.name).toLowerCase()));
+  const t = Date.now(), res = { added: [], back: [], dup: [] };
+  const open = new Set(items.filter((i) => !i.done).map((i) => itemKey(i.name)));
   const rows = [];
   names.map((n) => String(n).trim().slice(0, 120)).filter(Boolean).forEach((name, k) => {
-    const key = baseName(name).toLowerCase();
-    if (open.has(key)) return; open.add(key);
+    const key = itemKey(name);
+    if (!key) return;
+    if (open.has(key)) { res.dup.push(baseName(name)); return; }
+    open.add(key);
+    const old = items.find((i) => i.done && itemKey(i.name) === key);
+    if (old) {
+      old.done = false; old.done_at = null; res.back.push(baseName(old.name));
+      commit({ op: "update", id: old.id, set: { done: false, done_at: null } });
+      return;
+    }
     rows.push({ id: uuid(), name, done: false, created_at: new Date(t + k).toISOString(), done_at: null });
+    res.added.push(baseName(name));
   });
-  if (!rows.length) return 0;
-  items.push(...rows); bumpFreq(rows.map((r) => r.name));
-  commit({ op: "insert", rows: rows.map(({ id, name, created_at }) => ({ id, name, created_at })) });
-  return rows.length;
+  if (rows.length) {
+    items.push(...rows); bumpFreq(rows.map((r) => r.name));
+    commit({ op: "insert", rows: rows.map(({ id, name, created_at }) => ({ id, name, created_at })) });
+  }
+  return res;
 }
+const addCount = (r) => r.added.length + r.back.length;
+function addMsg(r) {
+  const out = [];
+  if (r.added.length) out.push(`<div class="ok">✓ ${esc(r.added.join(", "))} hinzugefügt</div>`);
+  if (r.back.length) out.push(`<div class="ok">↩︎ ${esc(r.back.join(", "))} wieder auf der Liste</div>`);
+  if (r.dup.length) out.push(`<div class="dup">ℹ️ ${esc(r.dup.join(", "))} ${r.dup.length > 1 ? "stehen" : "steht"} schon auf der Liste</div>`);
+  return out.join("");
+}
+// Doppelte (z. B. gleichzeitig auf zwei Handys angelegt) nur einmal zeigen
+const uniqItems = (list) => { const seen = new Set(); return list.filter((i) => { const k = itemKey(i.name); if (seen.has(k)) return false; seen.add(k); return true; }); };
 function toggleItem(id) {
   const it = items.find((i) => i.id === id); if (!it) return;
-  it.done = !it.done; it.done_at = it.done ? clock().toISOString() : null;
-  commit({ op: "update", id, set: { done: it.done, done_at: it.done_at } });
+  const done = !it.done, at = done ? clock().toISOString() : null, key = itemKey(it.name);
+  // doppelte Einträge gleichen Namens mit abhaken
+  items.filter((i) => i.done === it.done && itemKey(i.name) === key).forEach((i) => {
+    i.done = done; i.done_at = at; commit({ op: "update", id: i.id, set: { done, done_at: at } });
+  });
 }
 // Löschen wartet 6 Sekunden, damit "Rückgängig" möglich ist
 let pendingDel = null, toastTimer;
@@ -1513,17 +1611,9 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) finis
 // ---------- Anzeige ----------
 const itemHtml = (i) => `<div class="item ${i.done ? "done" : ""}" data-id="${esc(i.id)}"><span class="box">${i.done ? "✓" : ""}</span><span>${esc(i.name)}</span></div>`;
 const byDoneAt = (a, b) => new Date(b.done_at) - new Date(a.done_at);
-function renderItems() { renderWandList(); renderFocus(); }
-// Wand: Eingabe im Vordergrund (Feld + Schnelltasten), die Liste selbst steht im Modus Einkaufen
-function renderWandList() {
-  const open = items.filter((i) => !i.done);
-  $("wChips").innerHTML = quickPicks().map((n) => `<button class="chip" data-add="${esc(n)}">+ ${esc(n)}</button>`).join("");
-  $("shopList").innerHTML = open.length
-    ? `<a class="shopsum" href="#einkaufen"><b>Auf der Liste · ${open.length}</b><span>${open.map((i) => esc(baseName(i.name))).join(" · ")}</span><i>Liste öffnen →</i></a>`
-    : `<a class="shopsum" href="#einkaufen"><b>Liste ist leer</b><i>Einkaufen öffnen →</i></a>`;
-}
+function renderItems() { renderFocus(); }
 function renderFocus() {
-  const open = items.filter((i) => !i.done), done = items.filter((i) => i.done).sort(byDoneAt), total = items.length;
+  const open = uniqItems(items.filter((i) => !i.done)), done = uniqItems(items.filter((i) => i.done).sort(byDoneAt)), total = open.length + done.length;
   $("sfCount").textContent = total ? `${done.length} von ${total}` : "";
   $("sfProg").style.width = total ? `${(done.length / total) * 100}%` : "0";
   const groups = new Map();
@@ -1541,12 +1631,23 @@ function renderFocus() {
 document.addEventListener("click", (ev) => {
   const it = ev.target.closest(".item[data-id]"); if (it) { toggleItem(it.dataset.id); return; }
   if (ev.target.closest('[data-act="clear"]')) { clearDone(); return; }
-  const add = ev.target.closest("[data-add]"); if (add) addNames([add.dataset.add]);
+  const add = ev.target.closest("[data-add]"); if (add) { const r = addNames([add.dataset.add]); if (r.dup.length) toast(`${r.dup[0]} steht schon auf der Liste`, () => show("toast", false)); }
 });
 const splitNames = (v) => v.split(",").map((x) => x.trim()).filter(Boolean);
-for (const [form, input] of [["addForm", "addInput"], ["sfAdd", "sfInput"]]) {
-  $(form).addEventListener("submit", (ev) => { ev.preventDefault(); addNames(splitNames($(input).value)); $(input).value = ""; });
-}
+// Einkaufen-Modus: Feld oben
+$("sfAdd").addEventListener("submit", (ev) => {
+  ev.preventDefault(); const r = addNames(splitNames($("sfInput").value)); $("sfInput").value = "";
+  if (r.dup.length) toast(`${r.dup.join(", ")} ${r.dup.length > 1 ? "stehen" : "steht"} schon auf der Liste`, () => show("toast", false));
+});
+// Wand: Plus öffnet den Einkaufs-Dialog; er bleibt offen für mehrere Artikel
+function openShopDlg() { $("addFb").innerHTML = ""; $("addInput").value = ""; show("dlgShop"); $("addInput").focus(); }
+$("wShopOpen").addEventListener("click", openShopDlg);
+$("addForm").addEventListener("submit", (ev) => {
+  ev.preventDefault(); const names = splitNames($("addInput").value); if (!names.length) return;
+  $("addFb").innerHTML = addMsg(addNames(names)); $("addInput").value = ""; $("addInput").focus();
+});
+$("shopDlgClose").addEventListener("click", () => { $("addInput").blur(); show("dlgShop", false); });
+$("dlgShop").addEventListener("click", (ev) => { if (ev.target.id === "dlgShop") { $("addInput").blur(); show("dlgShop", false); } });
 function subscribeRealtime() {
   // Demo: zweiten Tab öffnen, Änderungen erscheinen dort auch (wie Live-Sync)
   if (DEMO) { window.addEventListener("storage", (e) => { if (e.key === LS.demoItems) loadItems(); if (e.key === LS.demoTodos) loadTodos(); }); return; }
@@ -1677,7 +1778,8 @@ function renderTodos() {
   const wall = todos.filter((t) => !t.done && (!t.due || t.due <= tm)).sort(byDue);
   const later = todos.filter((t) => !t.done && t.due > tm).length;
   $("famTdList").innerHTML = wall.length ? wall.map(todoHtml).join("") : `<div class="empty" style="padding:2px 2px 4px"><span class="emo">🎉</span> Nichts offen.</div>`;
-  $("famTdMore").innerHTML = later > 0 ? `<a class="tdhint" href="#todos" style="display:block;padding:6px 2px 0">+ ${later} später</a>` : "";
+  $("famTdMore").innerHTML = later > 0 ? `<a class="fitmore" href="#todos">${later} später →</a>` : "";
+  requestAnimationFrame(fitTodos);
 }
 function openEdit(id) {
   const t = todos.find((x) => x.id === id); if (!t) return;
@@ -1748,14 +1850,16 @@ $("tdDate").addEventListener("change", () => {
 });
 // Wand: Aufgabe direkt anlegen (ohne Datum), Person per Kreis wählen
 let wTdWho = "beide";
-$("wTdInput").addEventListener("input", () => $("wTdAdd").classList.toggle("open", !!$("wTdInput").value.trim()));
+$("wTdOpen").addEventListener("click", () => { $("wTdInput").value = ""; show("dlgWTodo"); $("wTdInput").focus(); });
+$("wTdClose").addEventListener("click", () => { $("wTdInput").blur(); show("dlgWTodo", false); });
+$("dlgWTodo").addEventListener("click", (ev) => { if (ev.target.id === "dlgWTodo") { $("wTdInput").blur(); show("dlgWTodo", false); } });
 $("wTdWho").addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-v]"); if (!b) return;
   wTdWho = b.dataset.v; $("wTdWho").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
 });
 $("wTdAdd").addEventListener("submit", (ev) => {
   ev.preventDefault(); const v = $("wTdInput").value.trim(); if (!v) return;
-  addTodo(v, wTdWho); $("wTdInput").value = ""; $("wTdInput").blur(); $("wTdAdd").classList.remove("open"); toast(`Aufgabe angelegt: ${v.slice(0, 40)}`, () => { const last = todos[todos.length - 1]; if (last) deleteTodo(last.id); show("toast", false); });
+  addTodo(v, wTdWho); $("wTdInput").value = ""; $("wTdInput").blur(); show("dlgWTodo", false); toast(`Aufgabe angelegt: ${v.slice(0, 40)}`, () => { const last = todos[todos.length - 1]; if (last) deleteTodo(last.id); show("toast", false); });
 });
 // Optionen erst zeigen, wenn man eine Aufgabe tippt
 $("tdAdd").addEventListener("focusin", () => $("tdAdd").classList.add("open"));
@@ -1830,7 +1934,7 @@ window.addEventListener("message", (e) => {
   if (e.origin !== new URL(COOK_URL).origin) return;
   const d = e.data || {};
   if (d.type === "familie:einkauf" && Array.isArray(d.items)) {
-    const n = addNames(d.items.map(String).slice(0, 50));
+    const n = addCount(addNames(d.items.map(String).slice(0, 50)));
     setSync(`🛒 ${n} aus Römers Küche übernommen`);
   }
 });
