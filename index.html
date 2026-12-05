@@ -63,7 +63,7 @@
   body:not(.m-todo) #vTodo{display:none!important}
 
   /* ---------- Raster Wand: links Kinderwelt, rechts Erwachsene ---------- */
-  main{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:18px;padding:8px 26px 22px;height:calc(100vh - 104px)}
+  main{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:18px;padding:8px 26px 22px;height:calc(100vh - var(--hh,104px));height:calc(100dvh - var(--hh,104px))}
   .kidzone{background:linear-gradient(160deg,#c9f0dc 0%,#fff0c4 100%);border-radius:34px;padding:12px;gap:12px}
   body.night .kidzone{background:linear-gradient(160deg,#1d3a30 0%,#3a3322 100%)}
   .kidzone .card{border-radius:26px}
@@ -232,7 +232,7 @@
   .cookhint{font-size:13px;color:var(--muted);font-weight:700}
 
   /* ---------- Kindermodus ---------- */
-  #vKid{padding:8px 26px 20px;height:calc(100vh - 104px)}
+  #vKid{padding:8px 26px 20px;height:calc(100vh - var(--hh,104px));height:calc(100dvh - var(--hh,104px))}
   .kgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1.5fr) minmax(0,1fr);gap:14px;height:100%;
     background:linear-gradient(160deg,#c9f0dc 0%,#fff0c4 100%);border-radius:34px;padding:14px}
   body.night .kgrid{background:linear-gradient(160deg,#1d3a30 0%,#3a3322 100%)}
@@ -400,6 +400,33 @@
   .tdhint{font-size:14px;color:var(--muted);font-weight:700;padding:14px 4px}
 
   .err{color:#e5484d;font-size:14px;font-weight:700;margin-top:10px;min-height:18px}
+
+  /* ---------- Kleines Tablet (z. B. iPad 9,7" quer: 1024 x 748): alles auf einen Blick ---------- */
+  @media (min-width: 901px) and (max-width: 1199px){
+    header{gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 6px}
+    .clock{font-size:44px;letter-spacing:-1px}.date{font-size:15px;white-space:nowrap;margin-top:2px}
+    .modes{gap:2px;padding:4px;border-radius:18px}
+    .modes button{padding:6px 9px;font-size:14px;gap:6px;min-height:40px}.modes button .emo{font-size:19px}
+    .hright{gap:8px}
+    .weather{gap:8px;padding:6px 12px 6px 8px;border-radius:18px}.weather .big{font-size:34px}
+    .weather .temp{font-size:24px}.weather .sub{font-size:11px;white-space:nowrap}.weather .sub .rain{display:none}
+    .gear{width:40px;height:40px;border-radius:13px;font-size:17px}.sync{font-size:10px;margin-top:3px}
+    main{gap:12px;padding:4px 18px 12px}#vKid{padding:4px 18px 12px}
+    .kgrid{gap:10px;padding:10px;border-radius:28px}
+    .col{gap:12px}.kidzone{padding:10px;gap:10px;border-radius:28px}
+    .card{padding:14px 16px}.adult .card{padding:12px 14px}.card h2{font-size:17px;margin-bottom:8px}
+    .adultrow{gap:12px}
+  }
+  @media (min-width: 901px) and (max-height: 820px){
+    .hello{font-size:22px;margin-bottom:4px}.hello .emo{font-size:24px}.quote{font-size:13px;margin:-2px 0 6px}
+    .wletter{padding:4px 10px 4px 6px}.wletter .emo{font-size:24px}.wletter b{font-size:21px}
+    .todayrow{min-height:112px;gap:12px;padding:2px}
+    .bubble{width:104px}.bubble .circle{width:90px;height:90px;font-size:52px}.bubble .tod{width:34px;height:34px;font-size:19px}
+    .bubble .cap{font-size:12px;margin-top:4px}
+    .wear{margin-top:6px;padding-top:8px}.wear .lbl{font-size:11px;margin-bottom:5px}
+    .cloth{width:62px}.cloth .tile{width:52px;height:52px;border-radius:16px;font-size:32px}.cloth span{font-size:10px}
+    .ktab{width:56px;height:48px;font-size:26px}
+  }
 
   /* ---------- Handy ---------- */
   @media (max-width: 900px){
@@ -1808,6 +1835,11 @@ async function keepAwake(on) { // Bildschirm bleibt an beim Einkaufen und Kochen
   } catch (e) { /* nicht unterstützt: Fully Kiosk hält den Bildschirm selbst an */ }
 }
 const isWall = () => window.matchMedia("(min-width: 900px)").matches;
+/* Höhe der Kopfzeile messen, damit Wand und Kindermodus exakt in den Bildschirm passen (kein Scrollen) */
+(() => { const hd = document.querySelector("header"); if (!hd) return;
+  const fit = () => document.documentElement.style.setProperty("--hh", Math.ceil(hd.getBoundingClientRect().height) + "px");
+  fit(); addEventListener("resize", fit); addEventListener("orientationchange", () => setTimeout(fit, 300));
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(hd); })();
 function armIdle() {
   clearTimeout(idleTimer);
   if (mode !== "wand" && isWall()) idleTimer = setTimeout(() => setMode("wand"), IDLE_MIN[mode] * 60000);
