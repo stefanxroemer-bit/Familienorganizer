@@ -2117,7 +2117,7 @@ async function loadOut(force = false) {
 }
 function outDayButtons() {
   const wd = clock().getDay(), sa = (6 - wd + 7) % 7, so = (7 - wd) % 7, b = [[0, "Heute"], [1, "Morgen"]];
-  [[sa, "Samstag"], [so, "Sonntag"]].sort((x, y) => x[0] - y[0]).forEach(([n, l]) => b.push(n > 1 ? [n, l] : [n + 7, "Nächster " + l]));
+  [[sa, "Samstag"], [so, "Sonntag"]].sort((x, y) => x[0] - y[0]).forEach(([n, l]) => b.push(n > 1 ? [n, l] : [n + 7, l.slice(0, 2) + " " + addDays(clock(), n + 7).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })]));
   b.sort((x, y) => x[0] - y[0]); const known = b.some(([n]) => plusDays(n) === outDay);
   return b.map(([n, l]) => `<button type="button" data-day="${plusDays(n)}" class="${plusDays(n) === outDay ? "on" : ""}">${l}</button>`).join("")
     + `<label class="segdate ${known ? "" : "on"}">📅<input type="date" id="outDate" aria-label="Anderen Tag wählen" min="${todayKey()}" max="${plusDays(365)}" value="${known ? "" : outDay}"></label>`;
