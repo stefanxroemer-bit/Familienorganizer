@@ -1,0 +1,37 @@
+name: Ausflug-Termine sammeln
+# Liest einmal pro Nacht öffentliche Veranstaltungsseiten und legt termine.json in den Zweig "daten".
+# Abschalten: GitHub, Reiter "Actions", diesen Ablauf wählen, "Disable workflow".
+on:
+  schedule:
+    - cron: "17 2 * * *" # ca. 3 bis 4 Uhr deutscher Zeit
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ausflug/**", ".github/workflows/ausflug.yml"]
+permissions:
+  contents: write
+concurrency: ausflug
+jobs:
+  sammeln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Zweig "daten" bereitstellen
+        run: git worktree add daten daten 2>/dev/null || git worktree add --orphan -b daten daten
+      - run: node ausflug/sammeln.ts
+        env:
+          DIAGNOSE: "1"
+      - name: Stand ablegen
+        run: |
+          cd daten
+          git config user.name "Ausflug-Sammler"
+          git config user.email "noreply@github.com"
+          git add -A
+          git diff --cached --quiet || git commit -qm "Termine $(date -u +%F)"
+          git push -q origin daten

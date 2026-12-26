@@ -1,12 +1,8 @@
-// Supabase Edge Function "ausflug" (ab App-Version 1.24)
-// Holt für EINEN Tag Familien-Aktivitäten von drei festen Seiten und gibt eine gemeinsame Liste zurück.
-// Aufruf aus der App: { "datum": "2027-01-10" }   Diagnose: { "datum": "2027-01-10", "diagnose": true }
-// Keine Secrets nötig. "Verify JWT" bleibt AN. Zusätzlich wird geprüft, ob wirklich jemand eingeloggt ist.
-
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+// Sammelt jede Nacht die Familien-Termine der nächsten 14 Tage (GitHub Action, siehe .github/workflows/ausflug.yml).
+// Ergebnis: termine.json im Zweig "daten". Die App liest nur diese Datei. Keine Schlüssel, keine persönlichen Daten.
+// Rücksicht auf die Seiten: einmal pro Nacht, nacheinander mit Pause, robots.txt beachtet (Kindaling: keine Adressen mit "q").
+import { writeFileSync, mkdirSync } from "node:fs";
+const TAGE_VORAUS = 14;
 const KINDALING = "https://www.kindaling.de";
 const LIBELLE = "https://www.stadt-kultur-familie.de";
 const MUSENKUSS = "https://www.musenkuss-duesseldorf.de";
@@ -113,15 +109,15 @@ export function kindalingLesen(html: string, datum: string): { liste: Eintrag[];
   }
   return { liste, weiter };
 }
-async function kindaling(datum: string, roh?: Roh) {
-  const d = `${datum.slice(8)}.${datum.slice(5, 7)}.${datum.slice(0, 4)}`, liste: Eintrag[] = [];
-  for (let s = 1; s <= 3; s++) {
-    const html = await holen(`${KINDALING}/veranstaltungen/duesseldorf?q%5Bfor_date_range%5D%5B%5D=${d}&q%5Bfor_date_range%5D%5B%5D=${d}${s > 1 ? "&page=" + s : ""}`);
-    if (roh && s === 1) roh.kindaling = ausschnitt(html, /for_date_range|class="[^"]*result/i);
-    if (s === 1 && !/Suchergebnis|keine/i.test(html)) throw new Error("Seitenaufbau unbekannt");
+async function kindaling(datum: string, roh?: Roh) { // normale Übersicht, nach Tagen sortiert
+  const liste: Eintrag[] = [];
+  for (let n = 1; n <= 8; n++) {
+    const html = await holen(`${KINDALING}/veranstaltungen/duesseldorf${n > 1 ? "?page=" + n : ""}`);
+    if (roh && n <= 2) roh["kindaling" + n] = zerlegen(html).filter((t) => t.art === "text").map((t) => t.wert).slice(0, 400);
+    if (n === 1 && !/Suchergebnis/i.test(html)) throw new Error("Seitenaufbau unbekannt");
     const e = kindalingLesen(html, datum);
     liste.push(...e.liste);
-    if (!e.weiter || !e.liste.length) break;
+    if (!e.weiter) break;
   }
   return liste;
 }
@@ -306,38 +302,38 @@ export function zusammenfuehren(alle: Eintrag[]): Eintrag[] {
 /* ---------- Abruf ---------- */
 type Roh = Record<string, unknown>;
 const ausschnitt = (html: string, re: RegExp, n = 3500) => { const i = html.search(re); return i < 0 ? `(nicht gefunden, ${html.length} Zeichen) ` + html.slice(0, 600) : html.slice(Math.max(0, i - 500), i + n); };
-async function holen(url: string, init: RequestInit = {}) {
-  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(9000), headers: { "User-Agent": "Mozilla/5.0 (compatible; Familienorganizer/1.24; privat)", "Accept": "text/html", "Accept-Language": "de" } });
-  if (!r.ok) throw new Error(`Seite antwortet mit ${r.status}`);
-  return await r.text();
+const geholt = new Map<string, Promise<string>>(); // jede Seite nur einmal pro Lauf
+let reihe: Promise<unknown> = Promise.resolve();
+function holen(url: string, init: RequestInit = {}): Promise<string> {
+  const key = url + "|" + String(init.body ?? "");
+  if (!geholt.has(key)) {
+    const p = reihe.then(async () => {
+      await new Promise((ok) => setTimeout(ok, 1200));
+      const r = await fetch(url, { ...init, signal: AbortSignal.timeout(25000), headers: { "User-Agent": "Familienorganizer/2.2 (privat; +https://github.com/stefanxroemer-bit/Familienorganizer)", "Accept": "text/html", "Accept-Language": "de" } });
+      console.log(r.status, init.method ?? "GET", url);
+      if (!r.ok) throw new Error(`Seite antwortet mit ${r.status}`);
+      return await r.text();
+    });
+    reihe = p.catch(() => {}); p.catch(() => {}); geholt.set(key, p);
+  }
+  return geholt.get(key)!;
 }
-const speicher = new Map<string, { t: number; d: unknown }>(); // 30 Minuten merken, schont die Seiten
-
-async function eingeloggt(req: Request) {
-  const url = Deno.env.get("SUPABASE_URL"), auth = req.headers.get("authorization") ?? "", key = req.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-  if (!url || !auth) return false;
-  try { const r = await fetch(`${url}/auth/v1/user`, { headers: { authorization: auth, apikey: key }, signal: AbortSignal.timeout(6000) }); await r.body?.cancel(); return r.ok; } catch (_) { return false; }
-}
-export async function abrufen(datum: string, diagnose = false) {
-  const roh: Roh | undefined = diagnose ? {} : undefined;
+async function sammeln() {
+  const heute = heuteBerlin(), roh: Roh | undefined = process.env.DIAGNOSE ? {} : undefined, tage: Record<string, unknown> = {};
   const quellen: [string, (d: string, r?: Roh) => Promise<Eintrag[]>][] = [["Stadt-Kultur-Familie", libelle], ["Kindaling", kindaling], ["Musenkuss", musenkuss]];
-  const erg = await Promise.allSettled(quellen.map(([, f]) => f(datum, roh)));
-  const status = erg.map((e, i) => ({ name: quellen[i][0], ok: e.status === "fulfilled", anzahl: e.status === "fulfilled" ? new Set(e.value.map((x) => x.link)).size : 0,
-    fehler: e.status === "rejected" ? (/timed? ?out|abort/i.test(String(e.reason?.message)) ? "antwortet nicht" : String(e.reason?.message ?? e.reason).slice(0, 120)) : "" }));
-  const liste = zusammenfuehren(erg.flatMap((e) => (e.status === "fulfilled" ? e.value : [])));
-  return { datum, stand: new Date().toISOString(), quellen: status, liste, ...(roh ? { roh } : {}) };
+  for (let n = 0; n < TAGE_VORAUS; n++) {
+    const datum = plusTage(heute, n), erg = [];
+    for (const [name, f] of quellen) {
+      try { const l = await f(datum, n === 0 || n === 5 ? roh : undefined); erg.push({ name, ok: true, l, fehler: "" }); }
+      catch (e) { erg.push({ name, ok: false, l: [] as Eintrag[], fehler: String((e as Error).message ?? e).slice(0, 120) }); }
+    }
+    tage[datum] = { quellen: erg.map(({ name, ok, l, fehler }) => ({ name, ok, anzahl: new Set(l.map((x) => x.link + x.titel)).size, fehler })), liste: zusammenfuehren(erg.flatMap((e) => e.l)) };
+    console.log(datum, erg.map((e) => `${e.name}: ${e.ok ? e.l.length : e.fehler}`).join(" | "));
+  }
+  mkdirSync("daten", { recursive: true });
+  if (roh) writeFileSync("daten/diagnose.json", JSON.stringify(roh, null, 1));
+  const summe = Object.values(tage).reduce((a: number, t) => a + (t as { liste: unknown[] }).liste.length, 0);
+  if (!summe) throw new Error("Keine einzige Quelle lesbar, alter Stand bleibt");
+  writeFileSync("daten/termine.json", JSON.stringify({ stand: new Date().toISOString(), tage }));
 }
-
-if (typeof Deno !== "undefined") Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...cors, "Content-Type": "application/json" } });
-  if (!(await eingeloggt(req))) return json({ fehler: "Bitte einloggen" }, 401);
-  const { datum, diagnose } = await req.json().catch(() => ({}));
-  const heute = heuteBerlin();
-  if (typeof datum !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(datum) || isNaN(Date.parse(datum)) || datum < heute || datum > plusTage(heute, 366)) return json({ fehler: "Datum ungültig" }, 400);
-  const alt = speicher.get(datum);
-  if (alt && !diagnose && Date.now() - alt.t < 30 * 60000) return json(alt.d);
-  const d = await abrufen(datum, diagnose === true);
-  if (!diagnose && d.quellen.every((q) => q.ok)) { if (speicher.size > 60) speicher.clear(); speicher.set(datum, { t: Date.now(), d }); }
-  return json(d);
-});
+if (process.argv[1]?.endsWith("sammeln.ts")) await sammeln();
