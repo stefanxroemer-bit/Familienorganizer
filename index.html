@@ -697,6 +697,9 @@
 
     <section class="set" id="setCal">
       <h4>Kalender</h4>
+      <div class="calrow hidden" id="srvHelp"><b>Der Server antwortet nicht</b>
+        <span class="st">Internet ist da. Meist hat Supabase das kostenlose Projekt nach einer Woche mit wenig Nutzung pausiert. Die Daten bleiben dabei erhalten. Supabase öffnen, dort „Resume“ oder „Restore“ antippen, ein paar Minuten warten.</span>
+        <div class="row"><a class="btn primary" id="srvOpen" target="_blank" rel="noopener">Supabase öffnen</a><button type="button" class="btn" id="srvAgain">Erneut prüfen</button></div></div>
       <div id="calRows"></div>
       <div class="once hidden" id="calOnce">
         <b>Einmal vorbereiten</b>
@@ -748,7 +751,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "2.2";
+const VERSION = "2.2.1";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -1051,7 +1054,7 @@ const CAL_ERR = {
   status: "Der Link funktioniert nicht mehr. Ist „Öffentlicher Kalender“ noch eingeschaltet?",
 };
 const calErrText = (c) => CAL_ERR[c] || (/^status_/.test(c) ? CAL_ERR.status : "Das hat nicht geklappt. Bitte noch einmal versuchen.");
-let calReady = false, calTried = 0, calNeedsSql = false, calBad = {};
+let calReady = false, calUnsure = false, calTried = 0, calNeedsSql = false, calBad = {};
 const calFrom = () => addDays(startOfDay(clock()), -7), calTo = () => addDays(startOfDay(clock()), 35);
 function parseCal(ics, quelle) {
   const n = /^X-WR-CALNAME[^:\r\n]*:(.*)$/m.exec(ics);
@@ -1082,7 +1085,8 @@ async function loadCalendars() {
     catch (e) { console.error(e); fail++; }
     if (alt) for (const k of missing) { try { cal[k] = alt[k] ? parseCal(alt[k], "alt") : null; } catch (e) { console.error(e); bad[k] = "kein_kalender"; } }
   }
-  calBad = bad; calReady = true; saveCal();
+  calBad = bad; calReady = true; calUnsure = fail > 0; saveCal();
+  if (fail && srv === "ok") checkServer();
   setSync(fail || Object.keys(bad).length ? "Kalender gerade nicht erreichbar" : "Stand " + hhmm(clock()));
   renderAll(); renderCalRows();
 }
@@ -1092,7 +1096,9 @@ function renderFamily() {
   const today = startOfDay(clock());
   const fam = cal.familie && cal.familie.ev;
   let html = "";
-  if (!fam) html = calReady ? '<div class="empty">Der Familienkalender ist noch nicht verbunden.</div><button type="button" class="btn primary" data-act="calsetup">Kalender verbinden</button>' : '<div class="empty">Termine werden geladen …</div>';
+  if (!fam) html = srv === "weg" ? '<div class="empty">Der Server antwortet gerade nicht. Eure Termine erscheinen, sobald er wieder da ist.</div><button type="button" class="btn" data-act="srvhelp">Was tun?</button>'
+    : srv === "offline" ? '<div class="empty">Kein Internet. Eure Termine erscheinen, sobald es wieder da ist.</div>'
+    : calReady && calUnsure ? '<div class="empty">Der Kalender ist gerade nicht erreichbar. Die App versucht es weiter.</div>' : calReady ? '<div class="empty">Der Familienkalender ist noch nicht verbunden.</div><button type="button" class="btn primary" data-act="calsetup">Kalender verbinden</button>' : '<div class="empty">Termine werden geladen …</div>';
   else for (let i = 0; i < 7; i++) {
     const d = addDays(today, i), evs = eventsOnDay(fam, d);
     if (!evs.length && i > 1) continue;
@@ -1238,7 +1244,7 @@ function renderKid() {
         return `<div class="bubble ${done ? "done" : ""}" data-say="${esc(kw || p.text)}"${words ? "" : detAttr(e, p.pic, p.text)}><div class="circle emo">${p.pic}</div>`
           + (words ? `${kw ? `<div class="kw">${wordHtml(kw)}</div>` : ""}<div class="cap">${[time, kw ? full : esc(p.text)].filter(Boolean).join("<br>")}</div>` : `<div class="cap">${time ? time + "<br>" : ""}${esc(p.text)}</div>`) + `</div>`;
       }).join("")
-    : `<div class="bubble" data-say="${kid ? "Freier Tag" : ""}"><div class="circle emo">🏡</div>${words && kid ? `<div class="kw">${wordHtml("Frei")}</div>` : `<div class="cap">${kid ? "Freier Tag" : calReady ? "Kalender fehlt" : "Lädt …"}</div>`}</div>`;
+    : `<div class="bubble" data-say="${kid ? "Freier Tag" : ""}"><div class="circle emo">🏡</div>${words && kid ? `<div class="kw">${wordHtml("Frei")}</div>` : `<div class="cap">${kid ? "Freier Tag" : srv === "weg" || srv === "offline" || (calReady && calUnsure) ? "Gerade offline" : calReady ? "Kalender fehlt" : "Lädt …"}</div>`}</div>`;
   document.querySelector("#vKid .hero").classList.toggle("full", todays.length > 2); document.querySelector("#vKid .hero").classList.toggle("two", todays.length > 1); $("kidToday").classList.toggle("many", todays.length > 2);
   $("kidToday").innerHTML = bubbles(false);
   $("kToday").innerHTML = bubbles(true);
@@ -1596,8 +1602,8 @@ const setQ = (q) => store.set(LS.queue, JSON.stringify(q));
 const saveLocal = () => store.set(DEMO ? LS.demoItems : LS.cache, JSON.stringify(items));
 const isNetErr = (e) => !navigator.onLine || /fetch|network|load failed|timeout/i.test(String(e && (e.message || e)));
 function setNet() {
-  const n = DEMO ? 0 : getQ().length, off = !navigator.onLine;
-  const txt = off ? (n ? `Offline, ${n} Änderung${n > 1 ? "en" : ""} gemerkt` : "Offline") : n ? "Wird abgeglichen" : "";
+  const n = DEMO ? 0 : getQ().length, off = !navigator.onLine, weg = !DEMO && srv === "weg";
+  const txt = off ? (n ? `Offline, ${n} Änderung${n > 1 ? "en" : ""} gemerkt` : "Offline") : weg ? (n ? `Server antwortet nicht, ${n} Änderung${n > 1 ? "en" : ""} gemerkt` : "Server antwortet nicht") : n ? "Wird abgeglichen" : "";
   document.querySelectorAll(".netinfo").forEach((el) => { el.textContent = txt; });
 }
 let flushing = false, rev = 0;
@@ -2348,6 +2354,13 @@ function showSetup(msg) {
   $("cfgUrl").value = store.get(LS.url) || ""; $("cfgKey").value = store.get(LS.key) || "";
   $("setupErr").textContent = msg || ""; show("dlgSetup");
 }
+// Zwei Fälle wie "kein Netz" behandeln, damit nichts verloren geht:
+// 540 = Projekt pausiert (sonst würde das Login gelöscht), und Abfragen ohne Login (sonst kämen leere Listen zurück)
+async function sbFetch(input, init) {
+  const u = String((input && input.url) || input), h = new Headers((init && init.headers) || (input && input.headers) || {});
+  if (!u.includes("/auth/v1/") && h.get("authorization") === "Bearer " + (store.get(LS.key) || "").trim()) throw new TypeError("Failed to fetch (nicht angemeldet)");
+  const r = await fetch(input, init); if (r.status === 540) throw new TypeError("Failed to fetch (Projekt pausiert)"); return r;
+}
 async function boot() {
   if (/demo/i.test(location.hash) || store.get(LS.demo) === "1") { startDemo(); return; }
   const raw = store.get(LS.url), key = (store.get(LS.key) || "").trim(), url = normUrl(raw);
@@ -2355,23 +2368,42 @@ async function boot() {
   if (!url) { showSetup("Gespeicherte Supabase-Adresse ist ungültig. Bitte prüfen und neu speichern."); return; }
   if (url !== raw) store.set(LS.url, url);
   // lock: iOS-Web-Apps vom Home-Bildschirm können an der Browser-Sperre (navigator.locks) hängen bleiben
-  try { sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, lock: async (_n, _t, fn) => fn() } }); }
+  try { sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, lock: async (_n, _t, fn) => fn() }, global: { fetch: sbFetch } }); }
   catch (e) { showSetup("Verbindung nicht möglich: " + e.message); return; }
-  let session = null;
-  try {
-    ({ data: { session } } = await withTimeout(sb.auth.getSession(), 8000, "Login-Prüfung dauert zu lange"));
-  } catch (e) {
-    console.error(e);
-    if (hasStoredSession()) { bootErr(e.message + ". App startet mit gespeicherten Daten."); startApp(); return; }
-    bootErr(e.message + ". Bitte neu einloggen.");
-  }
-  if (!session) { show("dlgLogin"); return; }
-  startApp();
+  // Schon angemeldet: sofort mit den gemerkten Daten starten, das Login wird nebenbei erneuert
+  if (hasStoredSession()) { startApp(); checkServer(); } else show("dlgLogin");
 }
+
+/* ---------- Antwortet der Server? ("" = noch unklar, ok, weg = Internet da, aber Server stumm, offline) ---------- */
+let srv = "", srvBusy = false, srvTimer;
+async function askServer() {
+  try {
+    const r = await withTimeout(fetch(normUrl(store.get(LS.url)) + "/auth/v1/health", { cache: "no-store", headers: { apikey: (store.get(LS.key) || "").trim() } }), 10000, "Zeitüberschreitung");
+    return r.status < 500 ? "ok" : "weg";
+  } catch (e) { console.warn(e); }
+  if (!navigator.onLine) return "offline";
+  try { await withTimeout(fetch(OUT_URL, { method: "HEAD", cache: "no-store" }), 8000, "Zeitüberschreitung"); return "weg"; } catch (e) { return "offline"; }
+}
+async function checkServer() {
+  if (DEMO || !sb || srvBusy) return; srvBusy = true; clearTimeout(srvTimer);
+  try {
+    const before = srv; srv = await askServer();
+    if (srv === "ok") {
+      let session = null, unclear = false;
+      try { ({ data: { session } } = await withTimeout(sb.auth.getSession(), 40000, "Zeitüberschreitung")); } catch (e) { console.error(e); unclear = true; }
+      if (!session && !unclear && !hasStoredSession()) { $("loginErr").textContent = "Die Anmeldung ist abgelaufen. Bitte einmal neu anmelden."; show("dlgSettings", false); show("dlgLogin"); }
+      else if (session && before && before !== "ok") reloadAll();
+    }
+  } finally { srvBusy = false; }
+  if (srv !== "ok") srvTimer = setTimeout(checkServer, 60000);
+  setNet(); renderFamily(); renderCalRows();
+}
+const reloadAll = () => { loadItems(); loadTodos(); loadCalendars(); };
 
 let started = false;
 function startApp() {
-  if (started) return; started = true;
+  if (started) { show("dlgLogin", false); reloadAll(); return; } // nach erneuter Anmeldung
+  started = true;
   show("dlgLogin", false); show("app"); show("vKid"); show("vTodo"); show("vShop"); show("vCook"); show("vOut"); show("modeNav");
   if (!DEMO) { items = getJson(LS.cache, []); todos = getJson(LS.todosCache, []); store.del(LS.outOld); restoreCal(); const w = getJson(LS.wx, null); if (w && Date.now() - w.at < 12 * 36e5) { wx = w.wx; wxAt = w.at; } } // sofort aus dem Gerätespeicher, auch ohne Netz
   setMode(modeFromHash() || (!isWall() && store.get(LS.lastMode)) || "wand");
@@ -2381,7 +2413,7 @@ function startApp() {
   setInterval(() => { tick(); loadCalendars(); }, 15 * 60000);   // Kalender alle 15 min
   setInterval(loadWeather, 30 * 60000);     // Wetter alle 30 min
   setInterval(() => { renderAll(); renderScene(); if (!document.hidden) { loadItems(); loadTodos(); } }, 5 * 60000); // "Heute" weiterschalten, verpasste Live-Änderungen nachholen
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderAll(); renderScene(); loadItems(); loadTodos(); if (Date.now() - calTried > 2 * 60000) loadCalendars(); if (Date.now() - wxAt > 30 * 60000) loadWeather(); if (mode === "shop" || mode === "cook") keepAwake(true); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderAll(); renderScene(); if (srv !== "ok") checkServer(); loadItems(); loadTodos(); if (Date.now() - calTried > 2 * 60000) loadCalendars(); if (Date.now() - wxAt > 30 * 60000) loadWeather(); if (mode === "shop" || mode === "cook") keepAwake(true); } });
   const n = new Date(), t = new Date(n); t.setHours(3, 0, 0, 0); if (t <= n) t.setDate(t.getDate() + 1);
   setTimeout(function nightly() { // nachts um 3 frisch laden, aber nur mit Netz und ohne offene Änderungen
     if (navigator.onLine && !getQ().length) location.reload(); else setTimeout(nightly, 30 * 60000);
@@ -2408,15 +2440,17 @@ let calEdit = "", calMsg = null, calSql = "";
 function calStatus(k) {
   const c = cal[k];
   if (calBad[k]) return `<span class="st bad">${esc(calErrText(calBad[k]))}</span>`;
-  if (!c) return `<span class="st">${calReady ? "Noch nicht verbunden" : "Wird geprüft …"}</span>`;
+  if (!c) return `<span class="st">${srv === "weg" || srv === "offline" || (calReady && calUnsure) ? "Gerade nicht prüfbar" : calReady ? "Noch nicht verbunden" : "Wird geprüft …"}</span>`;
   const now = clock(), next = c.ev.filter((e) => e.end > now).sort((a, b) => a.start - b.start)[0];
   const wann = (e) => (sameDay(e.start, now) || e.start < now ? "heute" : e.start.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" })) + (e.allDay ? "" : " " + hhmm(e.start));
   return `<span class="st">${c.name ? `„${esc(c.name)}“ verbunden. ` : "Verbunden. "}${next ? `Als Nächstes: ${esc(splitWho(next.title).title)}, ${wann(next)}` : "Keine Termine in den nächsten 5 Wochen."}</span>`;
 }
 function renderCalRows() {
+  const weg = !DEMO && srv === "weg", ref = /^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(store.get(LS.url) || "");
+  show("srvHelp", weg); if (weg) $("srvOpen").href = `https://supabase.com/dashboard/project/${ref ? ref[1] : "_"}`;
   const inp = $("calUrl"), typed = inp ? inp.value : "", focus = inp && document.activeElement === inp;
   $("calRows").innerHTML = Object.entries(CALS).map(([k, n]) => `<div class="calrow ${cal[k] ? "on" : ""}"><div class="calhead">${icon("cal", "big")}<span><b>${n}</b>${calStatus(k)}</span>`
-    + (calEdit === k ? "" : `<button type="button" class="btn" data-caledit="${k}" aria-label="${cal[k] ? "Link ändern" : "Verbinden"}: ${n}">${cal[k] ? "Ändern" : "Verbinden"}</button>`) + `</div>`
+    + (calEdit === k || (!cal[k] && !DEMO && (srv === "weg" || srv === "offline")) ? "" : `<button type="button" class="btn" data-caledit="${k}" aria-label="${cal[k] ? "Link ändern" : "Verbinden"}: ${n}">${cal[k] ? "Ändern" : "Verbinden"}</button>`) + `</div>`
     + (calEdit === k ? `<form class="calform" id="calForm" autocomplete="off"><label for="calUrl">Öffentlicher Kalender-Link</label>
         <input class="field" id="calUrl" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="webcal://…" enterkeyhint="done">
         <div class="row">${cal[k] && cal[k].quelle === "app" ? '<button type="button" class="btn danger" id="calOff">Trennen</button>' : ""}<button type="button" class="btn" id="calCancel">Abbrechen</button><button type="submit" class="btn primary" id="calSave">Verbinden</button></div></form>` : "")
@@ -2467,7 +2501,8 @@ const closeSettings = () => { document.activeElement && document.activeElement.b
 $("btnSettings").onclick = () => openSettings();
 $("btnClose").onclick = closeSettings;
 $("dlgSettings").addEventListener("click", (ev) => { if (ev.target.id === "dlgSettings") closeSettings(); });
-document.addEventListener("click", (ev) => { if (ev.target.closest('[data-act="calsetup"]')) openSettings("familie"); });
+document.addEventListener("click", (ev) => { if (ev.target.closest('[data-act="calsetup"]')) openSettings("familie"); if (ev.target.closest('[data-act="srvhelp"]')) openSettings(); });
+$("srvAgain").onclick = async () => { const b = $("srvAgain"); b.disabled = true; b.textContent = "Prüfe …"; await checkServer(); b.disabled = false; b.textContent = "Erneut prüfen"; };
 // Ort suchen statt Koordinaten tippen (Open-Meteo, ohne Schlüssel)
 let placeTimer, places = [];
 $("setPlace").addEventListener("focus", () => $("setPlace").select());
