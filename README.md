@@ -17,7 +17,8 @@ Zum Ausprobieren ohne Konto: `#demo`.
 | Datenbank, Login | Supabase, Region Frankfurt, ein Familienkonto, Row Level Security |
 | Kalender | iCloud „Familie" und „Kind" (öffentlich). Link in der App einfügen, Abruf über Datenbank-Funktionen aus `supabase/kalender.sql` |
 | Wetter | Open-Meteo, Standard Düsseldorf |
-| Ausflug | Stadt-Kultur-Familie, Kindaling, Musenkuss über Edge Function `ausflug` (Eventim nur als Link) |
+| Ausflug | Links zu Terminen und Ausflugszielen, sortiert nach Wetter. Mit Edge Function `ausflug` zusätzlich Terminliste aus Stadt-Kultur-Familie, Kindaling, Musenkuss |
+| Kochen | Römers Küche (ab v5.0) schickt ausgewählte Zutaten auf die Einkaufsliste |
 
 ## Keine Geheimnisse im Code
 

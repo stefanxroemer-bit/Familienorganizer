@@ -90,7 +90,7 @@
   .add button{background:var(--leaf);color:var(--onleaf);border:0;border-radius:16px;width:52px;min-height:50px;display:grid;place-items:center;flex:none}
   ::placeholder{color:var(--muted);opacity:1}
   .seg{display:flex;gap:6px;flex-wrap:wrap}
-  .seg button,.segdate,.pillsel,.chip,.outsrc a{border:0;background:var(--soft);border-radius:999px;padding:8px 15px;font-weight:800;font-size:15px;min-height:44px;color:var(--text);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+  .seg button,.segdate,.pillsel,.chip{border:0;background:var(--soft);border-radius:999px;padding:8px 15px;font-weight:800;font-size:15px;min-height:44px;color:var(--text);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   .seg button.on,.segdate.on{background:var(--leaf);color:var(--onleaf)}
   .seglbl{align-self:center;font-weight:800;font-size:15px;color:var(--muted);margin-right:2px}
   .segdate{position:relative}.segdate .i{width:18px;height:18px}
@@ -301,7 +301,12 @@
   .sf-done{width:100%;margin-top:20px;padding:16px}
   .outflt{margin:10px 0 2px}
   .pillsel{padding:8px 12px;-webkit-appearance:auto;appearance:auto}
-  .outsrc{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .links{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:6px}
+  .links a{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:16px;padding:10px 12px 10px 14px;min-height:62px;text-decoration:none;color:var(--text)}
+  .links a>span{flex:1;min-width:0}.links b{display:block;font-size:17px;font-weight:800;line-height:1.2}
+  .links small{display:block;font-size:14px;font-weight:700;color:var(--muted);line-height:1.25;margin-top:2px}
+  .links .i{width:18px;height:18px;color:var(--muted)}
+  .outwx{font-size:15px;font-weight:800;background:var(--sunsoft);border-radius:14px;padding:10px 12px;margin-top:14px}
   #outList .ev{border-left:0;border-right:0;border-top:0;background:none;width:100%;text-align:left;padding:10px 2px}
   .frei{color:var(--leaf);font-weight:900}
   .outskel{height:62px;border-radius:16px;background:var(--soft);margin-top:8px;animation:pulse 1.2s ease-in-out infinite alternate}
@@ -407,6 +412,7 @@
     .adult .card{flex:none!important}.scroll,.tdlist,.scroll.all{overflow:visible}
     .page{padding:4px 12px calc(var(--tab) + 20px)}
     #vCook{padding:0 8px calc(var(--tab) + 8px)}
+    body.m-cook header{padding:env(safe-area-inset-top) 0 8px}body.m-cook .hright{display:none}
     #vKid{padding:4px 12px calc(var(--tab) + 20px);height:auto}
     .kgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}
     .kweek{order:1}.ktask{order:2;min-height:440px}
@@ -452,6 +458,7 @@
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.800V6.500M16 2.800V6.5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M8 16 18 6M9.5 6H18v8.5"/></symbol>
   <symbol id="i-re" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.500L3.5 10M3.5 5v5h5M4 13a8 8 0 0 0 14.5 3.500l2-2.500M20.5 19v-5h-5"/></symbol>
   <symbol id="i-two" viewBox="0 0 24 24"><circle cx="8" cy="8.5" r="3"/><circle cx="16.5" cy="8.5" r="3"/><path d="M2.5 19c0-3.3 2.3-5.5 5.5-5.500s5 2 5 5.500M14.5 13.700c4-.8 7 1.5 7 5.3"/></symbol>
 </svg>
@@ -578,16 +585,15 @@
 <!-- Ausflug: Aktivitäten für einen beliebigen Tag -->
 <section id="vOut" class="page hidden">
   <div class="card">
-    <div class="cardhead"><h2>Ausflug</h2><button type="button" class="iconbtn" id="outRe" aria-label="Neu abrufen"><svg class="i"><use href="#i-re"/></svg></button></div>
+    <div class="cardhead"><h2>Ausflug</h2><button type="button" class="iconbtn hidden" id="outRe" aria-label="Neu abrufen"><svg class="i"><use href="#i-re"/></svg></button></div>
     <div class="seg" id="outDays"></div>
-    <div class="outflt seg">
+    <div class="outflt seg" id="outFlt">
       <select id="outAge" class="pillsel" aria-label="Alter"><option value="0">Jedes Alter</option><option value="3">Passt mit 3</option><option value="4">Passt mit 4</option><option value="5">Passt mit 5</option><option value="6">Passt mit 6</option><option value="7">Passt mit 7</option><option value="8">Passt mit 8</option></select>
       <button type="button" id="outFree" aria-pressed="false">Kostenlos</button>
       <button type="button" id="outCity" aria-pressed="false">Nur Düsseldorf</button>
     </div>
     <div id="outList" aria-live="polite"></div>
-    <div class="tgrp">Selbst schauen</div>
-    <div class="outsrc" id="outSrc"></div>
+    <div id="outSrc"></div>
   </div>
 </section>
 <div class="overlay hidden" id="dlgOut">
@@ -742,13 +748,13 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "2.0";
+const VERSION = "2.1";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
   cache: "ft_items_cache", queue: "ft_queue", freq: "ft_freq", level: "ft_level", stickers: "ft_stickers", skill: "ft_skill",
   todosCache: "ft_todos_cache", demoTodos: "ft_demo_todos", me: "ft_me", lastMode: "ft_mode", routine: "ft_routine",
-  out: "ft_ausflug", outOpt: "ft_ausflug_filter" };
+  out: "ft_ausflug", outOff: "ft_ausflug_aus", outOpt: "ft_ausflug_filter" };
 const COOK_URL = "https://stefanxroemer-bit.github.io/BakeBook/"; // Römers Küche
 const DEFAULT_LOC = "51.2217, 6.7762"; // Düsseldorf
 let sb, items = [], wx = null;
@@ -1543,23 +1549,25 @@ $("dlgDet").addEventListener("click", (ev) => { if (ev.target.id === "dlgDet") s
    ========================================================= */
 // Gänge im Laden, in typischer Reihenfolge. Erster Treffer gewinnt.
 const AISLES = [
-  ["Obst & Gemüse", "🥦", /apfel|äpfel|banane|birne|traube|erdbeer|beere|orange|mandarin|clementin|zitrone|limette|kiwi|mango|ananas|melone|pfirsich|obst|salat|gurke|tomate|paprika|zucchini|aubergine|karotte|möhre|zwiebel|knoblauch|kartoffel|brokkoli|blumenkohl|spinat|lauch|porree|pilz|champignon|kräuter|petersilie|basilikum|schnittlauch|ingwer|avocado|radieschen|kohl|sellerie|kürbis|gemüse/],
+  ["Obst & Gemüse", "🥦", /apfel|äpfel|banane|birne|traube|erdbeer|beere|orange|mandarin|clementin|zitrone|limette|kiwi|mango|ananas|melone|pfirsich|obst|salat|gurke|tomate|paprika|zucchini|aubergine|karotte|möhre|zwiebel|knoblauch|kartoffel|brokkoli|blumenkohl|spinat|lauch|porree|pilz|champignon|kräuter|petersilie|basilikum|schnittlauch|ingwer|avocado|radieschen|kohl|sellerie|kürbis|gemüse|schalotte|rettich|koriander|\bdill|minze|thymian|rosmarin|salbei|oregano|majoran|sprossen|chili|rucola|zitronengras|galgant/],
   ["Brot & Backwaren", "🥖", /brot|brötchen|toast|baguette|croissant|brezel|laugen|kuchen|wrap|tortilla/],
-  ["Kühlregal", "🧀", /milch|joghurt|quark|sahne|schmand|butter|käse|mozzarella|feta|parmesan|eier\b|\bei\b|wurst|schinken|salami|aufschnitt|tofu|hummus|pudding|kefir|skyr/],
-  ["Fleisch & Fisch", "🥩", /fleisch|hack|hähnchen|huhn|pute|rind|schwein|steak|schnitzel|lachs|fisch|thunfisch|garnele|würstchen|speck/],
-  ["Vorrat", "🍝", /nudel|pasta|spaghetti|reis|mehl|zucker|salz|pfeffer|öl\b|essig|senf|ketchup|mayo|brühe|gewürz|dose|konserve|bohnen|linsen|kichererbsen|tomatenmark|passierte|soße|sauce|hefe|backpulver|honig|marmelade|nutella|haferflocken|müsli|cornflakes|nüsse/],
+  ["Kühlregal", "🧀", /milch|joghurt|quark|sahne|schmand|butter|käse|mozzarella|feta|parmesan|eier\b|\bei\b|wurst|schinken|salami|aufschnitt|tofu|hummus|pudding|kefir|skyr|pecorino|parmigiano|gouda|mascarpone|ricotta|gorgonzola|halloumi|eigelb|eiweiß|\bmiso|kimchi|crème/],
+  ["Fleisch & Fisch", "🥩", /fleisch|hack|hähnchen|huhn|pute|rind|schwein|steak|schnitzel|lachs|fisch|thunfisch|garnele|würstchen|speck|kalb|lamm|pancetta|guanciale|sardelle|rippe|short rib|kasseler/],
+  ["Vorrat", "🍝", /nudel|pasta|spaghetti|reis|mehl|zucker|salz|pfeffer|öl\b|essig|senf|ketchup|mayo|brühe|gewürz|dose|konserve|bohnen|linsen|kichererbsen|tomatenmark|passierte|soße|sauce|hefe|backpulver|honig|marmelade|nutella|haferflocken|müsli|cornflakes|nüsse|walnuss|kapern|olive|natron|vanill|rosinen|mandel|kümmel|muskat|lorbeer|nelke|zimt|kardamom|sternanis|piment|kurkuma|curry|sumach|sesam|tahini|panko|grieß|semola|balsamico|tabasco|mirin|nori|wakame|kombu|bonito|gochu|shiitake|maronen|lasagne|tagliatelle|penne|gnocchi|löffelbiskuit|dattel|kokosraspel|couscous|bulgur|polenta|masala|\bmasa\b|pul biber|pelati|teigbl/],
   ["Süßes & Snacks", "🍪", /schoko|keks|chips|gummi|süß|riegel|bonbon|knabber|popcorn|\beis\b|eiscreme/],
-  ["Getränke", "🧃", /wasser|saft|schorle|limo|cola|bier|wein|sekt|kaffee|\btee\b|kakao|sprudel/],
+  ["Getränke", "🧃", /wasser|saft|schorle|limo|cola|bier|wein|sekt|kaffee|\btee\b|kakao|sprudel|espresso|cognac|\brum\b|likör|marsala|\bsake\b/],
   ["Tiefkühl", "🧊", /tiefkühl|\btk\b|pizza|pommes|erbsen|fischstäbchen/],
   ["Drogerie & Haushalt", "🧴", /toilettenpapier|klopapier|küchenrolle|taschentü|zahnpasta|zahnbürste|shampoo|duschgel|seife|deo|creme|windel|feuchttücher|waschmittel|spülmittel|spülmaschine|tabs|müllbeutel|schwamm|putz|reiniger|batterie|folie|backpapier/],
   ["Sonstiges", "🛍️", null],
 ];
 // Zusammengesetzte Wörter: das letzte Wort entscheidet (Apfelsaft ist Getränk, nicht Obst)
-const AISLE_HEAD = [[/^(tk|tiefkühl)/, "Tiefkühl"], [/(saft|schorle|limo|limonade|tee)$/, "Getränke"], [/kokosmilch|(marmelade|konfitüre|mark|soße|sauce|mus|essig|öl|bohnen|suppe)$/, "Vorrat"],
+const AISLE_HEAD = [[/^(wasch|spül|zahn|toiletten|müll)/, "Drogerie & Haushalt"], [/^(zitronen|limetten)saft/, "Obst & Gemüse"], [/^wacholder|gewürzgurke|cornichon|passata|(brühe|fond|stärke|paste|pulver|flocken|gelee|paniermehl)$/, "Vorrat"], [/schmalz$/, "Kühlregal"], [/^(tk|tiefkühl)/, "Tiefkühl"], [/(saft|schorle|limo|limonade|tee)$/, "Getränke"], [/kokosmilch|(marmelade|konfitüre|mark|soße|sauce|mus|essig|öl|bohnen|suppe)$/, "Vorrat"],
   [/(joghurt|quark|milch|käse|pudding)$/, "Kühlregal"], [/(chips|kekse?|riegel|schokolade|(^|[^r])eis)$/, "Süßes & Snacks"], [/(brot|brötchen|kuchen)$/, "Brot & Backwaren"]];
 const baseName = (n) => String(n).replace(EMOJI_START, "").trim();
 function aisleOf(name) {
-  const low = baseName(name).toLowerCase(), h = AISLE_HEAD.find(([re]) => re.test(low));
+  const full = plainName(name).toLowerCase();
+  if (/getrocknet|gemahlen|\(dose/.test(full)) return AISLES.findIndex(([n]) => n === "Vorrat");
+  const low = full.replace(/\(.*$/, "").replace(/,.*$/, "").replace(/([^-])\s+oder .*$/, "$1").trim() || full, h = AISLE_HEAD.find(([re]) => re.test(low));
   if (h) return AISLES.findIndex(([n]) => n === h[1]);
   const i = AISLES.findIndex(([, , re]) => re && re.test(low));
   return i < 0 ? AISLES.length - 1 : i;
@@ -1570,12 +1578,12 @@ const QUICK_DEFAULT = ["Milch", "Brot", "Eier", "Butter", "Bananen", "Äpfel", "
 const getJson = (k, d) => { try { return JSON.parse(store.get(k)) ?? d; } catch (e) { return d; } };
 function bumpFreq(names) {
   const f = getJson(LS.freq, {});
-  names.forEach((n) => { const k = baseName(n); if (k) f[k] = (f[k] || 0) + 1; });
+  names.forEach((n) => { const k = plainName(n); if (k) f[k] = (f[k] || 0) + 1; });
   store.set(LS.freq, JSON.stringify(f));
 }
 function quickPicks() {
   const f = getJson(LS.freq, {});
-  const open = new Set(items.filter((i) => !i.done).map((i) => baseName(i.name).toLowerCase()));
+  const open = new Set(items.filter((i) => !i.done).map((i) => plainName(i.name).toLowerCase()));
   const all = [...new Set([...Object.keys(f).sort((a, b) => f[b] - f[a]), ...QUICK_DEFAULT])];
   return all.filter((n) => !open.has(n.toLowerCase())).slice(0, 8);
 }
@@ -1629,11 +1637,13 @@ function commit(op) {
   rev++; const q = getQ(); q.push(op); setQ(q); setNet(); flush();
 }
 // Gleicher Artikel = gleicher Name ohne Emoji, Groß/Klein und Leerzeichen egal
-const itemKey = (n) => baseName(n).toLowerCase().replace(/\s+/g, " ").trim();
+// Menge aus Römers Küche ("Mehl (500 g)") gehört nicht zum Artikel: gleiche Sorte, gleicher Gang
+const plainName = (n) => baseName(n).replace(/\s*\((ca\. ?)?[\d½¼¾⅓⅔⅛][^)]*\)$/, "");
+const itemKey = (n) => plainName(n).toLowerCase().replace(/\s+/g, " ").trim();
 // Fügt Artikel hinzu. Doppelte werden nicht angelegt; schon gekaufte (abgehakte) kommen wieder auf die Liste.
 // Rückgabe: { added: [...], back: [...], dup: [...] } (Namen)
 function addNames(names) {
-  const t = Date.now(), res = { added: [], back: [], dup: [] };
+  const t = Date.now(), res = { added: [], back: [], dup: [], ids: [] };
   const open = new Set(items.filter((i) => !i.done).map((i) => itemKey(i.name)));
   const rows = [];
   names.map((n) => String(n).trim().slice(0, 120)).filter(Boolean).forEach((name, k) => {
@@ -1643,12 +1653,14 @@ function addNames(names) {
     open.add(key);
     const old = items.find((i) => i.done && itemKey(i.name) === key);
     if (old) {
-      old.done = false; old.done_at = null; res.back.push(baseName(old.name));
-      commit({ op: "update", id: old.id, set: { done: false, done_at: null } });
+      old.done = false; old.done_at = null; const set = { done: false, done_at: null };
+      if (name !== plainName(name)) set.name = old.name = name; // neue Menge übernehmen
+      res.back.push(baseName(old.name)); res.ids.push(old.id);
+      commit({ op: "update", id: old.id, set });
       return;
     }
     rows.push({ id: uuid(), name, done: false, created_at: new Date(t + k).toISOString(), done_at: null });
-    res.added.push(baseName(name));
+    res.added.push(baseName(name)); res.ids.push(rows[rows.length - 1].id);
   });
   if (rows.length) {
     items.push(...rows); bumpFreq(rows.map((r) => r.name));
@@ -2049,10 +2061,12 @@ async function loadOut(force = false) {
       const { data, error } = await withTimeout(sb.functions.invoke("ausflug", { body: { datum: day } }), 40000, "Der Abruf dauert zu lange");
       if (error) {
         const st = error.context && error.context.status;
-        throw new Error(st === 404 ? "Die Funktion „ausflug“ ist in Supabase noch nicht eingerichtet." : st === 401 ? "Bitte einmal abmelden und neu einloggen." : navigator.onLine ? "Der Abruf hat nicht geklappt. Bitte später noch einmal versuchen." : "Kein Internet.");
+        const nie = !st && navigator.onLine && error.name === "FunctionsFetchError" && !Object.keys(outCache()).length; // fehlende Funktion kommt je nach Browser ohne Statuscode an
+        if (st === 404 || nie) { outOff(true); return; } // automatische Suche nicht eingerichtet: nur Links zeigen, kein Fehler
+        throw new Error(st === 401 ? "Bitte einmal abmelden und neu einloggen." : navigator.onLine ? "Der Abruf hat nicht geklappt. Bitte später noch einmal versuchen." : "Kein Internet.");
       }
       if (!data || !Array.isArray(data.liste)) throw new Error("Unerwartete Antwort der Funktion „ausflug“.");
-      res = data;
+      res = data; outOff(false);
     }
   } catch (e) { console.error(e); err = e.message; }
   if (res) { // letzte 8 Tage merken, vergangene verwerfen
@@ -2062,6 +2076,43 @@ async function loadOut(force = false) {
   }
   if (outBusy === day) outBusy = "";
   if (outDay === day) { outErr = err; renderOut(); }
+}
+// Ohne die Funktion "ausflug" bleibt der Bereich nutzbar: Links zum ausgewählten Tag und feste Ideen
+const isOutOff = () => !DEMO && store.get(LS.outOff) === "1";
+function outOff(on) { if (on) { store.set(LS.outOff, "1"); outBusy = ""; renderOut(); } else store.del(LS.outOff); }
+const outLink = ([n, t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span><b>${esc(n)}</b><small>${esc(t)}</small></span>${icon("ext")}</a>`;
+function renderOutLinks() {
+  const d = outDay.split("-").reverse().join("."), mon = outDate(outDay).getMonth() + 1;
+  const tag = outDay === todayKey() ? "heute" : outDay === plusDays(1) ? "morgen" : "am " + outDate(outDay).toLocaleDateString("de-DE", { weekday: "long" });
+  const termine = [
+    ["Kindaling", `Alles für Kinder ${tag}`, `https://www.kindaling.de/veranstaltungen/duesseldorf?q%5Bfor_date_range%5D%5B%5D=${d}&q%5Bfor_date_range%5D%5B%5D=${d}`],
+    ["Stadt-Kultur-Familie", "Familientermine in Düsseldorf und Umgebung", "https://www.stadt-kultur-familie.de/veranstaltungen"],
+    ["Stadtbüchereien", "Kindertermine in allen Stadtteilen", "https://www.duesseldorf.de/stadtbuechereien/veranstaltungen/kinderveranstaltungen-1"],
+    ["Junges Schauspiel", "Theater, einzelne Stücke ab 4 Jahren", "https://www.dhaus.de/home/junges-schauspiel"],
+    ["Musenkuss", "Mitmachen in Museen und Kultur", "https://www.musenkuss-duesseldorf.de/angebote"],
+    ["Eventim", "Shows und Tickets für Kinder", "https://www.eventim.de/city/duesseldorf-4/freizeit-7/kinder-23/"],
+  ];
+  const drinnen = [
+    ["Aquazoo", "Tiere, Aquarien und Tropenhalle", "https://www.duesseldorf.de/aquazoo"],
+    ["Schwimmbäder", "Alle Düsseldorfer Bäder mit Zeiten", "https://www.baeder-duesseldorf.de/"],
+    ["Indoorspielplätze", "Toben und klettern, Übersicht", "https://www.kindaling.de/indoorspielplaetze/duesseldorf"],
+    ["Neanderthal Museum", "Steinzeit für Familien, Mettmann", "https://neanderthal.de/de/infos-fuer/kinder-familien"],
+    ...(mon >= 10 || mon <= 3 ? [["Eislaufen Brehmstraße", "Öffentliche Laufzeiten", "https://www.duesseldorf.de/sportamt/sportstaetten/eisstadion-brehmstrasse"]] : []),
+  ];
+  const draussen = [
+    ["Wildpark Grafenberg", "Tiere im Wald, Eintritt frei", "https://www.wildpark-duesseldorf.de/"],
+    ["Südpark", "Bauernhof, Spielplätze, Gärten", "https://www.kindaling.de/natur/der-suedpark/duesseldorf-bilk-friedrichstadt-flehe"],
+    ["Spielplätze", "Übersicht für alle Stadtteile", "https://www.kindaling.de/spielplaetze/duesseldorf"],
+    ["Zoo Duisburg", "Koalas und Abenteuerspielplätze", "https://www.zoo-duisburg.de/"],
+    ["Mehr Ausflugsziele", "Burgen, Museen und Natur in der Region", "https://www.kindaling.de/ausfluege/duesseldorf"],
+  ];
+  // Wetter des gewählten Tages bestimmt, was zuerst kommt
+  const i = wx ? wx.daily.time.indexOf(outDay) : -1, rain = i >= 0 ? wx.daily.precipitation_probability_max[i] ?? 0 : 0, max = i >= 0 ? wx.daily.temperature_2m_max[i] : null;
+  const inside = i >= 0 && (rain >= 50 || max < 3), kopf = tag.charAt(0).toUpperCase() + tag.slice(1);
+  const hint = i < 0 ? "" : `<div class="outwx">${kopf} bis ${Math.round(max)}°, Regenrisiko ${rain} %. ${inside ? "Eher etwas für drinnen." : "Gut für draußen."}</div>`;
+  const grp = (n, l) => `<div class="tgrp">${n}</div><div class="links">${l.map(outLink).join("")}</div>`;
+  const ideen = [["Drinnen", drinnen], ["Draußen", draussen]]; if (!inside) ideen.reverse();
+  $("outSrc").innerHTML = hint + grp(isOutOff() ? `Termine ${tag}` : "Weitere Termine", termine) + ideen.map(([n, l]) => grp(n, l)).join("");
 }
 function outDayButtons() {
   const wd = clock().getDay(), sa = (6 - wd + 7) % 7, so = (7 - wd) % 7, b = [[0, "Heute"], [1, "Morgen"]];
@@ -2088,6 +2139,7 @@ function renderOut() {
   $("outAge").value = String(o.age);
   [["outFree", o.free], ["outCity", o.city]].forEach(([id, on]) => { $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); });
   $("outRe").disabled = busy;
+  const off = isOutOff(); show("outFlt", !off); show("outRe", !off); show("outList", !off);
   const label = outDate(outDay).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
   outShown = c ? c.liste.filter((e) => outMatches(e, o)) : [];
   let html = `<div class="tgrp ${outDay === todayKey() ? "today" : ""}">${label}${outShown.length ? `<span class="n">${outShown.length}</span>` : ""}</div>`;
@@ -2102,10 +2154,7 @@ function renderOut() {
     html += `<div class="empty">Stand ${hhmm(new Date(c.stand))} Uhr</div>`;
   }
   $("outList").innerHTML = html;
-  const d = outDay.split("-").reverse().join(".");
-  $("outSrc").innerHTML = [["Eventim", "https://www.eventim.de/city/duesseldorf-4/freizeit-7/kinder-23/"], ["Stadt-Kultur-Familie", "https://www.stadt-kultur-familie.de/veranstaltungen"],
-    ["Kindaling", `https://www.kindaling.de/veranstaltungen/duesseldorf?q%5Bfor_date_range%5D%5B%5D=${d}&q%5Bfor_date_range%5D%5B%5D=${d}`], ["Musenkuss", "https://www.musenkuss-duesseldorf.de/angebote"]]
-    .map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join("");
+  renderOutLinks();
 }
 $("outDays").addEventListener("click", (ev) => { const b = ev.target.closest("[data-day]"); if (b) { outDay = b.dataset.day; outErr = ""; renderOut(); loadOut(); } });
 $("outDays").addEventListener("change", (ev) => {
@@ -2146,14 +2195,18 @@ $("outCal").onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
 
-// Brücke für später: Römers Küche kann Zutaten an die Familienliste schicken
-// (im BakeBook: parent.postMessage({ type: "familie:einkauf", items: ["Mehl", "Eier"] }, "*"))
+// Brücke: Römers Küche (ab v5.0) schickt ausgewählte Zutaten an die Familienliste
+// (im BakeBook: parent.postMessage({ type: "familie:einkauf", items: ["Mehl (500 g)", "Eier"] }, location.origin))
 window.addEventListener("message", (e) => {
   if (e.origin !== new URL(COOK_URL).origin) return;
   const d = e.data || {};
   if (d.type === "familie:einkauf" && Array.isArray(d.items)) {
-    const n = addCount(addNames(d.items.map(String).slice(0, 50)));
-    setSync(`${n} aus Römers Küche übernommen`);
+    const r = addNames(d.items.map(String).slice(0, 60)), n = addCount(r);
+    const dup = r.dup.length ? `${r.dup.length} ${r.dup.length > 1 ? "standen" : "stand"} schon drauf` : "";
+    if (!n) { toast("Alles steht schon auf der Einkaufsliste"); return; }
+    toast(`${n} ${n > 1 ? "Zutaten" : "Zutat"} auf der Einkaufsliste${dup ? `, ${dup}` : ""}`, () => {
+      show("toast", false); items = items.filter((i) => !r.ids.includes(i.id)); commit({ op: "delete", ids: r.ids });
+    });
   }
 });
 
