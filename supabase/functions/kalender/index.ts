@@ -1,3 +1,4 @@
+// Wird ab v2.0 nicht mehr gebraucht (siehe supabase/kalender.sql), bleibt nur als Rückfall für bestehende Einrichtungen.
 // Supabase Edge Function "kalender"
 // Holt die geheimen iCloud-Kalender-Links (aus den Secrets) und gibt den Inhalt an die App weiter.
 // Secrets: ICAL_FAMILIE, ICAL_KIND  (Edge Functions → Secrets)
