@@ -76,7 +76,7 @@ export function stadtFinden(...texte: string[]) {
 }
 // Im Titel reicht "kostenlos", im Text nur eindeutige Aussagen (nicht "kostenlos parken" oder "frei für Kinder unter 3")
 const FREI = /\bkostenlos|\bkostenfrei|eintritt (?:ist )?frei|freier eintritt|ohne eintritt/i;
-const FREI_TEXT = /(?:eintritt|teilnahme) (?:ist |sind )?(?:frei|kostenlos|kostenfrei)(?!\s+(?:für|bis|unter|ab|in|wäh))|\bohne eintritt\b|kostenloses angebot/i;
+const FREI_TEXT = /(?:eintritt|teilnahme) (?:ist |sind )?(?:frei|kostenlos|kostenfrei)(?!\s+(?:für|bis|unter|ab|in|wäh))|\bohne eintritt\b/i;
 
 export type Eintrag = { titel: string; ort: string; stadt: string; zeiten: string[]; alter: string; von: number | null; bis: number | null;
   preis: string; frei: boolean; hinweis: string; quelle: string; link: string };
@@ -261,10 +261,11 @@ export function musenkussLesen(html: string, datum: string, heute: string): { li
     for (let k = i - 1; k >= Math.max(0, i - 8); k--) if (teile[k].art === "link" && /\/anbieter\//.test(teile[k].wert)) { ort = teile[k + 1]?.wert ?? ""; break; }
     const p = terminPasst(termin.join(", "), datum, heute);
     if (!p.ja) return;
-    const beschr = texte.slice(termin.length).join(" ");
+    const beschr = texte.slice(termin.length, z >= 0 ? z : undefined).join(" ");
+    const plakette = teile.slice(Math.max(start[n - 1] ?? 0, i - 9), i).some((t) => /^kostenloses angebot$/i.test(t.wert)); // steht vor dem Eintrag
     const hin = [anmeldung ? "Mit Voranmeldung" : "", p.unsicher ? "Termin bitte auf der Seite prüfen" : ""].filter(Boolean).join(" · ");
     const a = alterLesen(beschr.match(/(?:kinder|familien)[^.]{0,25}\bab \S+ jahren?/i)?.[0] ?? "") ?? alterLesen(beschr.match(/\d{1,2}\s*-\s*\d{1,2} Jahren?/i)?.[0] ?? "") ?? (ab > 3 ? { von: ab, bis: 99 } : null);
-    liste.push(eintrag("Musenkuss", link, titel, ort, { zeiten: p.zeiten, a, stadt: "Düsseldorf", hinweis: hin, frei: FREI.test(titel) || FREI_TEXT.test(beschr) }));
+    liste.push(eintrag("Musenkuss", link, titel, ort, { zeiten: p.zeiten, a, stadt: "Düsseldorf", hinweis: hin, frei: plakette || FREI.test(titel) || FREI_TEXT.test(beschr) }));
   });
   return { liste, angebote: start.length, seiten };
 }

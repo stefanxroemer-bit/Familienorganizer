@@ -17,7 +17,7 @@ Zum Ausprobieren ohne Konto: `#demo`.
 | Datenbank, Login | Supabase, Region Frankfurt, ein Familienkonto, Row Level Security |
 | Kalender | iCloud „Familie" und „Kind" (öffentlich). Link in der App einfügen, Abruf über Datenbank-Funktionen aus `supabase/kalender.sql` |
 | Wetter | Open-Meteo, Standard Düsseldorf |
-| Ausflug | Links zu Terminen und Ausflugszielen, sortiert nach Wetter. Mit Edge Function `ausflug` zusätzlich Terminliste aus Stadt-Kultur-Familie, Kindaling, Musenkuss |
+| Ausflug | Konkrete Termine für 14 Tage aus Stadt-Kultur-Familie, Kindaling und Musenkuss. Eine GitHub Action (`.github/workflows/ausflug.yml`, `ausflug/sammeln.ts`) sammelt sie nachts in den Zweig `daten`. Dazu Links, sortiert nach Wetter |
 | Kochen | Römers Küche (ab v5.0) schickt ausgewählte Zutaten auf die Einkaufsliste |
 
 ## Keine Geheimnisse im Code
@@ -29,7 +29,7 @@ Zum Ausprobieren ohne Konto: `#demo`.
 
 1. **iCloud:** Kalender „Familie" und „Kind" anlegen, mit der Familie **teilen** (Schreibrechte) und zusätzlich „Öffentlicher Kalender" einschalten.
 2. **Supabase:** Projekt anlegen (Frankfurt), im SQL Editor `supabase/schema.sql` und danach `supabase/todos.sql` und `supabase/kalender.sql` ausführen, unter Authentication das Familienkonto anlegen und „Allow new users to sign up" ausschalten.
-3. **Ausflug (optional):** Edge Functions → „Deploy a new function" → „Via Editor", Name `ausflug`, Inhalt von `supabase/functions/ausflug/index.ts`. Keine Secrets nötig.
+3. **Ausflug:** nichts zu tun. Bleiben die Termine stehen: GitHub, Reiter „Actions", „Ausflug-Termine sammeln", dort „Enable workflow" bzw. „Run workflow" (GitHub schaltet Zeitpläne nach 60 Tagen ohne Änderungen ab).
 4. **Öffnen:** Seite am iPhone öffnen, Supabase-Adresse und Publishable Key eingeben (Project Settings → API), einloggen, über Safari „Zum Home-Bildschirm".
 5. **Kalender verbinden:** in der App Einstellungen → Kalender → „Verbinden", öffentlichen Link einfügen. Gilt danach auf allen Geräten.
 6. **Tablet:** Fully Kiosk, Seite als Startseite, Bewegungserkennung, Start beim Hochfahren, Kiosk-Sperre mit PIN.

@@ -585,7 +585,7 @@
 <!-- Ausflug: Aktivitäten für einen beliebigen Tag -->
 <section id="vOut" class="page hidden">
   <div class="card">
-    <div class="cardhead"><h2>Ausflug</h2><button type="button" class="iconbtn hidden" id="outRe" aria-label="Neu abrufen"><svg class="i"><use href="#i-re"/></svg></button></div>
+    <div class="cardhead"><h2>Ausflug</h2><button type="button" class="iconbtn" id="outRe" aria-label="Neu abrufen"><svg class="i"><use href="#i-re"/></svg></button></div>
     <div class="seg" id="outDays"></div>
     <div class="outflt seg" id="outFlt">
       <select id="outAge" class="pillsel" aria-label="Alter"><option value="0">Jedes Alter</option><option value="3">Passt mit 3</option><option value="4">Passt mit 4</option><option value="5">Passt mit 5</option><option value="6">Passt mit 6</option><option value="7">Passt mit 7</option><option value="8">Passt mit 8</option></select>
@@ -748,13 +748,13 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "2.1";
+const VERSION = "2.2";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
   cache: "ft_items_cache", queue: "ft_queue", freq: "ft_freq", level: "ft_level", stickers: "ft_stickers", skill: "ft_skill",
   todosCache: "ft_todos_cache", demoTodos: "ft_demo_todos", me: "ft_me", lastMode: "ft_mode", routine: "ft_routine",
-  out: "ft_ausflug", outOff: "ft_ausflug_aus", outOpt: "ft_ausflug_filter" };
+  out: "ft_termine", outOld: "ft_ausflug", outOpt: "ft_ausflug_filter" };
 const COOK_URL = "https://stefanxroemer-bit.github.io/BakeBook/"; // Römers Küche
 const DEFAULT_LOC = "51.2217, 6.7762"; // Düsseldorf
 let sb, items = [], wx = null;
@@ -2036,12 +2036,11 @@ document.querySelector(".modes").addEventListener("click", (ev) => { const b = e
 window.addEventListener("hashchange", () => { const m = modeFromHash(); if (m) setMode(m); });
 
 /* =========================================================
-   AUSFLUG: Aktivitäten für einen Tag (Supabase Edge Function "ausflug")
+   AUSFLUG: Aktivitäten für einen Tag
    ========================================================= */
-let outDay = "", outBusy = "", outErr = "", outShown = [], outSel = null;
+let outDay = "", outBusy = false, outErr = "", outShown = [], outSel = null;
 const OUT_KEEP = 3 * 36e5; // so lange gilt ein Abruf als frisch
 const outOpt = () => ({ age: 5, free: false, city: false, ...getJson(LS.outOpt, {}) });
-const outCache = () => getJson(LS.out, {});
 const outDate = (k) => new Date(k + "T12:00:00");
 const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : "#"; } catch (e) { return "#"; } };
 const plusDays = (n) => ymd(addDays(clock(), n));
@@ -2049,37 +2048,24 @@ function openOut() {
   if (!outDay || outDay < todayKey()) outDay = todayKey();
   renderOut(); loadOut();
 }
+// Termine sammelt nachts eine GitHub Action (ausflug/sammeln.ts) für 14 Tage im Voraus. Die App lädt nur die fertige Datei.
+const OUT_URL = "https://raw.githubusercontent.com/stefanxroemer-bit/Familienorganizer/daten/termine.json";
+let outData = null;
+const outGet = () => outData || (outData = getJson(LS.out, null));
+const outOf = (day) => { const d = outGet(); return DEMO ? demoOut(day) : d && d.tage && d.tage[day] ? { ...d.tage[day], stand: d.stand } : null; };
 async function loadOut(force = false) {
-  const day = outDay, c = outCache()[day];
-  if (!force && c && Date.now() - Date.parse(c.stand) < OUT_KEEP) return;
-  if (outBusy === day) return;
-  outBusy = day; outErr = ""; renderOut();
-  let res = null, err = "";
+  if (DEMO || outBusy) return;
+  const d = outGet(); if (!force && d && d.tage && Date.now() - (d.at || 0) < OUT_KEEP) return;
+  outBusy = true; outErr = ""; renderOut();
   try {
-    if (DEMO) { await new Promise((r) => setTimeout(r, 400)); res = demoOut(day); }
-    else {
-      const { data, error } = await withTimeout(sb.functions.invoke("ausflug", { body: { datum: day } }), 40000, "Der Abruf dauert zu lange");
-      if (error) {
-        const st = error.context && error.context.status;
-        const nie = !st && navigator.onLine && error.name === "FunctionsFetchError" && !Object.keys(outCache()).length; // fehlende Funktion kommt je nach Browser ohne Statuscode an
-        if (st === 404 || nie) { outOff(true); return; } // automatische Suche nicht eingerichtet: nur Links zeigen, kein Fehler
-        throw new Error(st === 401 ? "Bitte einmal abmelden und neu einloggen." : navigator.onLine ? "Der Abruf hat nicht geklappt. Bitte später noch einmal versuchen." : "Kein Internet.");
-      }
-      if (!data || !Array.isArray(data.liste)) throw new Error("Unerwartete Antwort der Funktion „ausflug“.");
-      res = data; outOff(false);
-    }
-  } catch (e) { console.error(e); err = e.message; }
-  if (res) { // letzte 8 Tage merken, vergangene verwerfen
-    const all = outCache(); all[day] = res;
-    const keep = Object.entries(all).filter(([k]) => k >= todayKey()).sort((a, b) => Date.parse(b[1].stand) - Date.parse(a[1].stand)).slice(0, 8);
-    store.set(LS.out, JSON.stringify(Object.fromEntries(keep)));
-  }
-  if (outBusy === day) outBusy = "";
-  if (outDay === day) { outErr = err; renderOut(); }
+    const r = await withTimeout(fetch(OUT_URL, { cache: "no-cache" }), 20000, "Zeitüberschreitung");
+    if (!r.ok) throw new Error("Status " + r.status);
+    const n = await r.json(); if (!n || !n.tage) throw new Error("Unerwartete Datei");
+    outData = { ...n, at: Date.now() }; store.set(LS.out, JSON.stringify(outData));
+  } catch (e) { console.error(e); outErr = navigator.onLine ? "Die Termine lassen sich gerade nicht laden." : "Kein Internet. Du siehst den letzten Stand."; }
+  outBusy = false; renderOut();
 }
-// Ohne die Funktion "ausflug" bleibt der Bereich nutzbar: Links zum ausgewählten Tag und feste Ideen
-const isOutOff = () => !DEMO && store.get(LS.outOff) === "1";
-function outOff(on) { if (on) { store.set(LS.outOff, "1"); outBusy = ""; renderOut(); } else store.del(LS.outOff); }
+// Links zum ausgewählten Tag und feste Ideen
 const outLink = ([n, t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span><b>${esc(n)}</b><small>${esc(t)}</small></span>${icon("ext")}</a>`;
 function renderOutLinks() {
   const d = outDay.split("-").reverse().join("."), mon = outDate(outDay).getMonth() + 1;
@@ -2112,7 +2098,7 @@ function renderOutLinks() {
   const hint = i < 0 ? "" : `<div class="outwx">${kopf} bis ${Math.round(max)}°, Regenrisiko ${rain} %. ${inside ? "Eher etwas für drinnen." : "Gut für draußen."}</div>`;
   const grp = (n, l) => `<div class="tgrp">${n}</div><div class="links">${l.map(outLink).join("")}</div>`;
   const ideen = [["Drinnen", drinnen], ["Draußen", draussen]]; if (!inside) ideen.reverse();
-  $("outSrc").innerHTML = hint + grp(isOutOff() ? `Termine ${tag}` : "Weitere Termine", termine) + ideen.map(([n, l]) => grp(n, l)).join("");
+  $("outSrc").innerHTML = hint + grp("Selbst weitersuchen", termine) + ideen.map(([n, l]) => grp(n, l)).join("");
 }
 function outDayButtons() {
   const wd = clock().getDay(), sa = (6 - wd + 7) % 7, so = (7 - wd) % 7, b = [[0, "Heute"], [1, "Morgen"]];
@@ -2126,8 +2112,13 @@ function outMatches(e, o) {
   if (o.city && e.stadt !== "Düsseldorf") return false;
   return !o.age || ((e.von === null || e.von <= o.age) && (e.bis === null || e.bis >= o.age));
 }
+// Bild nach Art des Ausflugs, erst danach das allgemeine Wörterbuch
+const OUT_PICS = [[/zirkus|circus/, "🎪"], [/eislauf|eisbahn/, "⛸️"], [/planetari|weltraum|stern/, "🪐"], [/dino|saurier/, "🦕"], [/theater|puppen|kasper|musical|oper\b|ballett|schauspiel|bühne/, "🎭"], [/zauber/, "🪄"],
+  [/werkstatt|bastel|studio|malen/, "🎨"], [/klettern/, "🧗"], [/hüpf|spielplatz|toben/, "🛝"], [/\bwald/, "🌲"], [/zoo|safari|tier/, "🦁"], [/geschicht|märchen|vorles|kamishibai|büch/, "📖"], [/brettspiel|gaming|switch/, "🎲"],
+  [/weihnachtsmarkt/, "🎄"], [/licht|leucht/, "✨"], [/museum|führung|ausstellung|zeitreise/, "🏛️"]];
+function outPic(titel) { const p = picFor(titel, "🎟️"); if (EMOJI_START.test(titel)) return p; const low = titel.toLowerCase(), t = OUT_PICS.find(([re]) => re.test(low)); return t ? { ...p, pic: t[1] } : p; }
 function outRow(e, i) {
-  const { pic, text } = picFor(e.titel, "🎟️");
+  const { pic, text } = outPic(e.titel);
   const ort = [e.ort, e.ort.includes(e.stadt) ? "" : e.stadt].filter(Boolean).join(", ");
   const meta = [esc(ort), esc(e.alter), e.frei ? '<span class="frei">kostenlos</span>' : esc(e.preis)].filter(Boolean).join(", ");
   const z = e.zeiten.slice(0, 3).map(esc).join("<br>") + (e.zeiten.length > 3 ? "<br>…" : "");
@@ -2135,23 +2126,29 @@ function outRow(e, i) {
 }
 function renderOut() {
   if (!$("outDays").contains(document.activeElement) || document.activeElement.id !== "outDate") $("outDays").innerHTML = outDayButtons();
-  const o = outOpt(), c = outCache()[outDay], busy = outBusy === outDay;
+  const o = outOpt(), c = outOf(outDay), isToday = outDay === todayKey();
   $("outAge").value = String(o.age);
   [["outFree", o.free], ["outCity", o.city]].forEach(([id, on]) => { $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); });
-  $("outRe").disabled = busy;
-  const off = isOutOff(); show("outFlt", !off); show("outRe", !off); show("outList", !off);
+  $("outRe").disabled = !!outBusy;
   const label = outDate(outDay).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
   outShown = c ? c.liste.filter((e) => outMatches(e, o)) : [];
-  let html = `<div class="tgrp ${outDay === todayKey() ? "today" : ""}">${label}${outShown.length ? `<span class="n">${outShown.length}</span>` : ""}</div>`;
-  if (busy) html += '<div class="empty">Suche Aktivitäten …</div>' + (c ? "" : '<div class="outskel"></div>'.repeat(3));
-  if (outErr && !busy) html += `<div class="outnote">${esc(outErr)}</div>`;
-  if (c) {
-    html += outShown.map(outRow).join("");
-    const rest = c.liste.length - outShown.length, bad = c.quellen.filter((q) => !q.ok);
-    if (!outShown.length && !busy) html += `<div class="empty">${rest ? "Nichts passt zu den Filtern." : "Für diesen Tag nichts gefunden."}</div>`;
+  let html = `<div class="tgrp ${isToday ? "today" : ""}">${label}${outShown.length ? `<span class="n">${outShown.length}</span>` : ""}</div>`;
+  if (outErr) html += `<div class="outnote">${esc(outErr)}</div>`;
+  if (!c) {
+    const last = outGet() && Object.keys(outGet().tage || {}).sort().pop();
+    html += outBusy ? '<div class="empty">Termine werden geladen …</div>' + '<div class="outskel"></div>'.repeat(3)
+      : outErr ? "" : `<div class="empty">${last && outDay > last ? `Konkrete Termine gibt es bis ${outDate(last).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}. Für später helfen die Links.` : "Für diesen Tag liegen keine Termine vor."}</div>`;
+  } else {
+    // Heute: was noch kommt zuerst, bereits Begonnenes (z. B. Ausstellungen) darunter
+    const now = hhmm(clock()), idx = outShown.map((e, i) => [e, i]);
+    const late = isToday ? idx.filter(([e]) => e.zeiten.length && e.zeiten[e.zeiten.length - 1] < now) : [], next = idx.filter((x) => !late.includes(x));
+    html += next.map(([e, i]) => outRow(e, i)).join("");
+    if (late.length) html += `<div class="tgrp">Schon begonnen</div>` + late.map(([e, i]) => outRow(e, i)).join("");
+    const rest = c.liste.length - outShown.length;
+    if (!outShown.length) html += `<div class="empty">${rest ? "Nichts passt zu den Filtern." : "Für diesen Tag nichts gefunden."}</div>`;
     if (rest) html += `<div class="empty">${rest} weitere ${rest > 1 ? "sind" : "ist"} durch Filter ausgeblendet.</div>`;
-    if (bad.length) html += `<div class="outnote">Nicht dabei: ${bad.map((q) => `${esc(q.name)} (${esc(q.fehler)})`).join(", ")}</div>`;
-    html += `<div class="empty">Stand ${hhmm(new Date(c.stand))} Uhr</div>`;
+    const alt = Date.now() - Date.parse(c.stand) > 3 * 864e5;
+    html += `<div class="${alt ? "outnote" : "empty"}">${alt ? "Diese Termine sind schon älter: " : ""}Stand ${new Date(c.stand).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}. Zeiten bitte vor dem Losfahren auf der Seite prüfen.</div>`;
   }
   $("outList").innerHTML = html;
   renderOutLinks();
@@ -2169,11 +2166,11 @@ $("outCity").onclick = () => setOutOpt({ city: !outOpt().city });
 $("outRe").onclick = () => loadOut(true);
 $("outList").addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-out]"); if (!b) return;
-  const e = outSel = outShown[+b.dataset.out], { pic, text } = picFor(e.titel, "🎟️");
+  const e = outSel = outShown[+b.dataset.out], { pic, text } = outPic(e.titel);
   $("outPic").textContent = pic; $("outTitle").textContent = text;
   $("outWhen").textContent = outDate(outDay).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + (e.zeiten.length ? " · " + e.zeiten.join(", ") + " Uhr" : "");
   $("outWhere").textContent = [e.ort, e.ort.includes(e.stadt) ? "" : e.stadt].filter(Boolean).join(", ");
-  $("outInfo").textContent = [e.alter, e.frei ? "kostenlos" : e.preis, e.hinweis, "Quelle: " + e.quelle].filter(Boolean).join(" · ");
+  $("outInfo").textContent = [e.alter, e.frei ? "kostenlos" : e.preis, e.hinweis, "Quelle: " + e.quelle].filter(Boolean).join(", ");
   $("outOpen").href = safeUrl(e.link); show("dlgOut");
 });
 $("outClose").onclick = () => show("dlgOut", false);
@@ -2376,7 +2373,7 @@ let started = false;
 function startApp() {
   if (started) return; started = true;
   show("dlgLogin", false); show("app"); show("vKid"); show("vTodo"); show("vShop"); show("vCook"); show("vOut"); show("modeNav");
-  if (!DEMO) { items = getJson(LS.cache, []); todos = getJson(LS.todosCache, []); restoreCal(); const w = getJson(LS.wx, null); if (w && Date.now() - w.at < 12 * 36e5) { wx = w.wx; wxAt = w.at; } } // sofort aus dem Gerätespeicher, auch ohne Netz
+  if (!DEMO) { items = getJson(LS.cache, []); todos = getJson(LS.todosCache, []); store.del(LS.outOld); restoreCal(); const w = getJson(LS.wx, null); if (w && Date.now() - w.at < 12 * 36e5) { wx = w.wx; wxAt = w.at; } } // sofort aus dem Gerätespeicher, auch ohne Netz
   setMode(modeFromHash() || (!isWall() && store.get(LS.lastMode)) || "wand");
   renderWeather(); renderScene(); renderAll(); renderItems(); setNet();
   loadItems(); loadTodos().then(todoFromUrl); loadCalendars(); loadWeather(); subscribeRealtime();
