@@ -74,7 +74,9 @@ export function stadtFinden(...texte: string[]) {
   for (const t of texte) { const s = t.toLowerCase(); if (/düsseldorf|duesseldorf/.test(s)) return "Düsseldorf"; for (const [re, name] of STAEDTE) if (re.test(s)) return name; }
   return "Düsseldorf"; // die Quellen sind Düsseldorfer Seiten: ohne andere Stadt im Text gilt Düsseldorf
 }
+// Im Titel reicht "kostenlos", im Text nur eindeutige Aussagen (nicht "kostenlos parken" oder "frei für Kinder unter 3")
 const FREI = /\bkostenlos|\bkostenfrei|eintritt (?:ist )?frei|freier eintritt|ohne eintritt/i;
+const FREI_TEXT = /(?:eintritt|teilnahme) (?:ist |sind )?(?:frei|kostenlos|kostenfrei)(?!\s+(?:für|bis|unter|ab|in|wäh))|\bohne eintritt\b|kostenloses angebot/i;
 
 export type Eintrag = { titel: string; ort: string; stadt: string; zeiten: string[]; alter: string; von: number | null; bis: number | null;
   preis: string; frei: boolean; hinweis: string; quelle: string; link: string };
@@ -82,7 +84,7 @@ function eintrag(quelle: string, link: string, titel: string, ort: string, extra
   const ausTitel = alterLesen(titel), a = extra.a && ausTitel ? { von: Math.max(extra.a.von, ausTitel.von), bis: Math.min(extra.a.bis, ausTitel.bis) } : extra.a ?? ausTitel;
   const slug = decodeURIComponent(link.replace(/^https?:\/\/[^/]+/, "")).replace(/[-/]\d+/g, " ").replace(/[-/]/g, " ");
   return { titel: titel.slice(0, 160), ort: ort.slice(0, 120), stadt: extra.stadt ?? stadtFinden(`${titel} ${ort}`.replace(/düsseldorfer/gi, "Düsseldorf"), slug), zeiten: extra.zeiten ?? [], alter: alterText(a ?? null),
-    von: a?.von ?? null, bis: a?.bis ?? null, preis: extra.preis ?? "", frei: extra.frei ?? FREI.test(`${titel} ${extra.text ?? ""}`), hinweis: extra.hinweis ?? "", quelle, link };
+    von: a?.von ?? null, bis: a?.bis ?? null, preis: extra.preis ?? "", frei: extra.frei ?? (FREI.test(titel) || FREI_TEXT.test(extra.text ?? "")), hinweis: extra.hinweis ?? "", quelle, link };
 }
 
 /* ---------- Quelle 1: Kindaling (Datum steht in der Adresse) ---------- */
@@ -111,7 +113,7 @@ export function kindalingLesen(html: string, datum: string): { liste: Eintrag[];
 }
 async function kindaling(datum: string, roh?: Roh) { // normale Übersicht, nach Tagen sortiert
   const liste: Eintrag[] = [];
-  for (let n = 1; n <= 8; n++) {
+  for (let n = 1; n <= 20; n++) {
     const html = await holen(`${KINDALING}/veranstaltungen/duesseldorf${n > 1 ? "?page=" + n : ""}`);
     if (roh && n <= 2) roh["kindaling" + n] = zerlegen(html).filter((t) => t.art === "text").map((t) => t.wert).slice(0, 400);
     if (n === 1 && !/Suchergebnis/i.test(html)) throw new Error("Seitenaufbau unbekannt");
@@ -212,13 +214,15 @@ export function terminPasst(text: string, datum: string, heute: string): { ja: b
     if (datum < daten[0].d || datum > daten[1].d) return nein;
     rest = s.slice(daten[1].i + daten[1].l);
   } else if (daten.length && /\bab\s*$/.test(s.slice(0, daten[0].i))) {
-    if (datum < daten[0].d) return nein;
+    if (datum < daten[0].d || Date.parse(datum) - Date.parse(daten[0].d) > 730 * 864e5) return nein; // seit Jahren unverändert: vermutlich veraltet
     rest = s.slice(daten[0].i + daten[0].l);
   } else if (daten.length) { // einzelne Tage
     const k = daten.findIndex((x) => x.d === datum);
     return k < 0 ? nein : { ja: true, zeiten: zeit(s.slice(daten[k].i, daten[k + 1]?.i)), unsicher: false };
   }
-  const wt = wochentag(datum), unsicher = /alle \d+ wochen|14-tägig|absprache|jeden \d\./.test(rest);
+  const nter = rest.match(new RegExp(`jeden\\s+(?:(\\d)\\.|(letzten))\\s+(?:${TAGWORT})`)), tag = +datum.slice(8), monatsende = new Date(Date.UTC(+datum.slice(0, 4), +datum.slice(5, 7), 0)).getUTCDate();
+  if (nter && (nter[1] ? Math.ceil(tag / 7) !== +nter[1] : tag <= monatsende - 7)) return nein;
+  const wt = wochentag(datum), unsicher = /alle \d+ wochen|14-tägig|absprache/.test(rest);
   const gruppen = [...rest.matchAll(new RegExp(`((?:(?:${TAGWORT})s?(?:\\s*(?:-|–|bis|,|und|&)\\s*)?)+)([^]*?)(?=(?:${TAGWORT})|$)`, "g"))];
   if (!gruppen.length) return daten.length ? { ja: true, zeiten: zeit(rest), unsicher: true } : nein;
   for (const g of gruppen) {
@@ -250,16 +254,16 @@ export function musenkussLesen(html: string, datum: string, heute: string): { li
     }
     const z = texte.findIndex((x) => /^zielgruppe/i.test(x)), sp = texte.findIndex((x) => /^sparte/i.test(x));
     const gruppen = z >= 0 ? texte.slice(z + 1, sp > z ? sp : undefined) : [];
-    const klein = gruppen.some((g) => /^(3-6|0-3) Jahre/.test(g)) || (gruppen.some((g) => /^(familien|kinder)$/i.test(g)) && !gruppen.some((g) => /Jahre/.test(g)));
-    if (/kurs\b|kurse\b|sprechstunde|fortbildung|schulklasse|kindergeburtstag/i.test(titel)) return; // keine Tagesausflüge
+    const jahre = gruppen.map((g) => g.match(/^(\d+)\s*-\s*(\d+) Jahre/)).filter((m) => m).map((m) => +m![1]), ab = jahre.length ? Math.min(...jahre) : 0;
+    if (/kurs\b|kurse\b|sprechstunde|fortbildung|onleihe|schulklasse|kindergeburtstag/i.test(titel)) return; // keine Tagesausflüge
     let ort = "";
     for (let k = i - 1; k >= Math.max(0, i - 8); k--) if (teile[k].art === "link" && /\/anbieter\//.test(teile[k].wert)) { ort = teile[k + 1]?.wert ?? ""; break; }
     const p = terminPasst(termin.join(", "), datum, heute);
     if (!p.ja) return;
     const beschr = texte.slice(termin.length).join(" ");
     const hin = [anmeldung ? "Mit Voranmeldung" : "", p.unsicher ? "Termin bitte auf der Seite prüfen" : ""].filter(Boolean).join(" · ");
-    const a = alterLesen(beschr.match(/(?:kinder|familien)[^.]{0,25}\bab \S+ jahren?/i)?.[0] ?? "") ?? (gruppen.length && !klein ? { von: 6, bis: 99 } : null);
-    liste.push(eintrag("Musenkuss", link, titel, ort, { zeiten: p.zeiten, a, stadt: "Düsseldorf", hinweis: hin, frei: FREI.test(beschr) }));
+    const a = alterLesen(beschr.match(/(?:kinder|familien)[^.]{0,25}\bab \S+ jahren?/i)?.[0] ?? "") ?? alterLesen(beschr.match(/\d{1,2}\s*-\s*\d{1,2} Jahren?/i)?.[0] ?? "") ?? (ab > 3 ? { von: ab, bis: 99 } : null);
+    liste.push(eintrag("Musenkuss", link, titel, ort, { zeiten: p.zeiten, a, stadt: "Düsseldorf", hinweis: hin, frei: FREI.test(titel) || FREI_TEXT.test(beschr) }));
   });
   return { liste, angebote: start.length, seiten };
 }
@@ -268,7 +272,7 @@ async function musenkuss(datum: string, roh?: Roh) {
   let gesehen = 0;
   await Promise.all(["3-6+Jahre", "Familien"].map(async (g, n) => {
     let html = await holen(basis + g);
-    if (roh && !n) roh.musenkuss = ausschnitt(html, /\/anbieter\//);
+    if (roh && !n) roh.musenkuss = zerlegen(html).map((t) => t.art[0] + (t.art.endsWith("ende") ? "/" : "") + ":" + t.wert.slice(0, 90));
     const e = musenkussLesen(html, datum, heute);
     gesehen += e.angebote; liste.push(...e.liste);
     const mehr = e.seiten.map((u) => { try { return new URL(u, MUSENKUSS); } catch (_) { return null; } }).filter((u) => u && u.origin === MUSENKUSS).slice(0, 4) as URL[];
