@@ -238,7 +238,8 @@ export function terminPasst(text: string, datum: string, heute: string): { ja: b
 export function musenkussLesen(html: string, datum: string, heute: string): { liste: Eintrag[]; angebote: number; seiten: string[] } {
   const teile = zerlegen(html), liste: Eintrag[] = [], start: number[] = [];
   const seiten = [...new Set(teile.filter((t) => t.art === "link" && /tx_solr(%5B|\[)page(%5D|\])=\d+/i.test(t.wert)).map((t) => t.wert))];
-  teile.forEach((t, i) => { if (t.art === "link" && /^(https:\/\/www\.musenkuss-duesseldorf\.de)?\/angebote\/[^/?#]+$/.test(t.wert) && teile[i + 1]?.art === "text") start.push(i); });
+  // nur die ausführliche Liste (h2), nicht die Kurzfassung für die Karte (h3)
+  teile.forEach((t, i) => { if (t.art === "link" && teile[i - 1]?.wert === "h2" && /^(https:\/\/www\.musenkuss-duesseldorf\.de)?\/angebote\/[^/?#]+$/.test(t.wert) && teile[i + 1]?.art === "text") start.push(i); });
   let vorher = "";
   start.forEach((i, n) => {
     const link = MUSENKUSS + teile[i].wert.replace(MUSENKUSS, ""), titel = teile[i + 1].wert;

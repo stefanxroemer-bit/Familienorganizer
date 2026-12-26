@@ -25,11 +25,10 @@ jobs:
       - name: Zweig "daten" bereitstellen
         run: git worktree add daten daten 2>/dev/null || git worktree add --orphan -b daten daten
       - run: node ausflug/sammeln.ts
-        env:
-          DIAGNOSE: "1"
       - name: Stand ablegen
         run: |
           cd daten
+          rm -f diagnose.json
           git config user.name "Ausflug-Sammler"
           git config user.email "noreply@github.com"
           git add -A
