@@ -61,6 +61,7 @@
   body:not(.m-cook) #vCook{display:none!important}
   body:not(.m-kid) #vKid{display:none!important}
   body:not(.m-todo) #vTodo{display:none!important}
+  body:not(.m-out) #vOut{display:none!important}
 
   /* ---------- Raster Wand: links Kinderwelt, rechts Erwachsene ---------- */
   main{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:18px;padding:8px 26px 22px;height:calc(100vh - var(--hh,104px));height:calc(100dvh - var(--hh,104px))}
@@ -508,6 +509,22 @@
     .famtd .tmeta{font-size:13px}
   }
 
+  /* ---------- v1.24: Ausflug ---------- */
+  #vOut{padding:8px 26px 30px}
+  #vOut .seg{margin-top:12px}
+  .outflt{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px;align-items:center}
+  .outflt select{border:0;background:var(--soft);border-radius:999px;padding:9px 12px;font:inherit;font-weight:800;font-size:15px;color:var(--text);min-height:40px}
+  #outRe{border:0;background:var(--soft);border-radius:14px;width:44px;height:44px;font-size:20px;font-weight:900;cursor:pointer;color:var(--muted)}
+  #outRe:disabled{opacity:.4}
+  #outList .ev{cursor:pointer;border-left:0;border-right:0;border-top:0;background:none;width:100%;text-align:left;font-family:inherit;color:inherit}
+  .frei{color:#1d7a57;font-weight:900}body.night .frei{color:#6fd9b0}
+  .outnote{font-size:14px;font-weight:800;color:#7a4a00;background:#fff1d6;border-radius:14px;padding:9px 12px;margin-top:10px;line-height:1.35}
+  body.night .outnote{background:#4a3a1a;color:#ffd98a}
+  .outsrc{display:flex;gap:8px;flex-wrap:wrap}
+  .outsrc a{background:var(--soft);border-radius:999px;padding:10px 14px;font-weight:800;font-size:14px;text-decoration:none;color:var(--text);min-height:40px}
+  #dlgOut a.btn{text-align:center;text-decoration:none}
+  #dlgOut .row{flex-wrap:wrap}#dlgOut .btn{flex:1 1 40%}
+
   /* ---------- Handy ---------- */
   @media (max-width: 900px){
     header{padding:calc(14px + env(safe-area-inset-top)) 16px 6px}
@@ -531,7 +548,7 @@
     .modes{width:100%;justify-content:space-around;box-shadow:0 8px 30px rgba(0,0,0,.18)}
     .modes button{flex-direction:column;gap:0;font-size:12px;padding:6px 10px}
     #vShop{padding:8px 12px 110px}
-    #vTodo{padding:8px 12px 110px}
+    #vTodo,#vOut{padding:8px 12px 110px}
     .modes button{font-size:11px}
     #vCook{padding:0 8px calc(88px + env(safe-area-inset-bottom));height:calc(100dvh - var(--hh,60px))}
       #vKid{padding:8px 12px 110px;height:auto}
@@ -554,7 +571,7 @@
     #kidWeek .ww{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;color:var(--text);font-size:15px;text-align:left}
     .ktask{min-height:440px}
     .kobjs{grid-template-columns:repeat(5,52px)}.kobj{font-size:38px}
-    .modes button{padding:6px 6px}
+    .modes{padding:5px 3px;gap:0}.modes button{padding:6px 4px;min-width:0}
     .rgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
       .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   }
@@ -574,6 +591,7 @@
       <button data-mode="todo"><span class="emo">✅</span><span>Todos</span></button>
       <button data-mode="shop"><span class="emo">🛒</span><span>Einkaufen</span></button>
       <button data-mode="cook"><span class="emo">🍳</span><span>Kochen</span></button>
+      <button data-mode="out"><span class="emo">🎡</span><span>Ausflug</span></button>
     </nav>
   </div>
   <div>
@@ -685,6 +703,36 @@
 <section id="vCook" class="hidden">
   <iframe id="cookFrame" title="Römers Küche" allow="screen-wake-lock; clipboard-write"></iframe>
 </section>
+
+<!-- Ausflug: Aktivitäten für einen beliebigen Tag -->
+<section id="vOut" class="hidden">
+  <div class="card td">
+    <div class="sf-top"><h2>Ausflug</h2><button type="button" id="outRe" aria-label="Neu abrufen">↻</button></div>
+    <div class="seg" id="outDays"></div>
+    <div class="outflt seg">
+      <select id="outAge" aria-label="Alter"><option value="0">Jedes Alter</option><option value="3">Passt mit 3</option><option value="4">Passt mit 4</option><option value="5">Passt mit 5</option><option value="6">Passt mit 6</option><option value="7">Passt mit 7</option><option value="8">Passt mit 8</option></select>
+      <button type="button" id="outFree" aria-pressed="false">Kostenlos</button>
+      <button type="button" id="outCity" aria-pressed="false">Nur Düsseldorf</button>
+    </div>
+    <div id="outList" aria-live="polite"></div>
+    <div class="tgrp">Selbst schauen</div>
+    <div class="outsrc" id="outSrc"></div>
+  </div>
+</section>
+<div class="overlay hidden" id="dlgOut">
+  <div class="dialog detdlg">
+    <div class="detpic emo" id="outPic"></div>
+    <h3 id="outTitle"></h3>
+    <p id="outWhen"></p>
+    <p id="outWhere"></p>
+    <p id="outInfo"></p>
+    <div class="row">
+      <a class="btn primary" id="outOpen" target="_blank" rel="noopener noreferrer">Seite öffnen</a>
+      <button class="btn" type="button" id="outCal">In Kalender</button>
+      <button class="btn" type="button" id="outClose">Schließen</button>
+    </div>
+  </div>
+</div>
 
 <!-- Wand: Plus-Dialoge -->
 <div class="overlay hidden" id="dlgShop">
@@ -812,7 +860,8 @@ import ICAL from "https://cdn.jsdelivr.net/npm/ical.js@2/+esm";
 const $ = (id) => document.getElementById(id);
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
   cache: "ft_items_cache", queue: "ft_queue", freq: "ft_freq", level: "ft_level", stickers: "ft_stickers", skill: "ft_skill",
-  todosCache: "ft_todos_cache", demoTodos: "ft_demo_todos", me: "ft_me", lastMode: "ft_mode", routine: "ft_routine" };
+  todosCache: "ft_todos_cache", demoTodos: "ft_demo_todos", me: "ft_me", lastMode: "ft_mode", routine: "ft_routine",
+  out: "ft_ausflug", outOpt: "ft_ausflug_filter" };
 const COOK_URL = "https://stefanxroemer-bit.github.io/BakeBook/"; // Römers Küche
 const DEFAULT_LOC = "51.2217, 6.7762"; // Düsseldorf
 let sb, items = [], calCache = { familie: null, kind: null }, wx = null;
@@ -1988,9 +2037,9 @@ window.addEventListener("offline", setNet);
    Modus (später z. B. per NFC-Chip an der Halterung).
    ========================================================= */
 let mode = "", wakeLock = null, idleTimer;
-const MODES = { wand: "m-wand", kid: "m-kid", todo: "m-todo", shop: "m-shop", cook: "m-cook" };
-const IDLE_MIN = { kid: 10, todo: 10, shop: 10, cook: 90 }; // danach zurück auf Wand (nur Tablet)
-const modeFromHash = () => { const h = location.hash.toLowerCase(); return /einkauf/.test(h) ? "shop" : /koch/.test(h) ? "cook" : /kind/.test(h) ? "kid" : /todo|aufgab/.test(h) ? "todo" : /wand/.test(h) ? "wand" : null; };
+const MODES = { wand: "m-wand", kid: "m-kid", todo: "m-todo", shop: "m-shop", cook: "m-cook", out: "m-out" };
+const IDLE_MIN = { kid: 10, todo: 10, shop: 10, cook: 90, out: 15 }; // danach zurück auf Wand (nur Tablet)
+const modeFromHash = () => { const h = location.hash.toLowerCase(); return /ausflug/.test(h) ? "out" : /einkauf/.test(h) ? "shop" : /koch/.test(h) ? "cook" : /kind/.test(h) ? "kid" : /todo|aufgab/.test(h) ? "todo" : /wand/.test(h) ? "wand" : null; };
 function setMode(m) {
   if (!MODES[m]) m = "wand";
   mode = m;
@@ -1999,6 +2048,7 @@ function setMode(m) {
   if (m === "cook" && !$("cookFrame").getAttribute("src")) $("cookFrame").src = COOK_URL;
   if (m === "shop") renderFocus();
   if (m === "todo") renderTodos();
+  if (m === "out") openOut();
   if (!isWall()) store.set(LS.lastMode, m); // Handy: beim nächsten Öffnen im zuletzt genutzten Modus
   if (m === "kid") { const rk = activeRoutine(); kTab = rk && routineDone(rk).length < ROUTINES[rk].steps.length ? "routine" : kTab === "routine" ? "read" : kTab; renderTasks(); }
   keepAwake(m === "shop" || m === "cook"); armIdle(); window.scrollTo(0, 0);
@@ -2025,6 +2075,129 @@ function armIdle() {
 document.querySelector(".modes").addEventListener("click", (ev) => { const b = ev.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
 window.addEventListener("hashchange", () => { const m = modeFromHash(); if (m) setMode(m); });
 
+/* =========================================================
+   AUSFLUG: Aktivitäten für einen Tag (Supabase Edge Function "ausflug")
+   ========================================================= */
+let outDay = "", outBusy = "", outErr = "", outShown = [], outSel = null;
+const OUT_KEEP = 3 * 36e5; // so lange gilt ein Abruf als frisch
+const outOpt = () => ({ age: 5, free: false, city: false, ...getJson(LS.outOpt, {}) });
+const outCache = () => getJson(LS.out, {});
+const outDate = (k) => new Date(k + "T12:00:00");
+const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : "#"; } catch (e) { return "#"; } };
+const plusDays = (n) => ymd(addDays(clock(), n));
+function openOut() {
+  if (!outDay || outDay < todayKey()) outDay = todayKey();
+  renderOut(); loadOut();
+}
+async function loadOut(force = false) {
+  const day = outDay, c = outCache()[day];
+  if (!force && c && Date.now() - Date.parse(c.stand) < OUT_KEEP) return;
+  if (outBusy === day) return;
+  outBusy = day; outErr = ""; renderOut();
+  let res = null, err = "";
+  try {
+    if (DEMO) { await new Promise((r) => setTimeout(r, 400)); res = demoOut(day); }
+    else {
+      const { data, error } = await withTimeout(sb.functions.invoke("ausflug", { body: { datum: day } }), 40000, "Der Abruf dauert zu lange");
+      if (error) {
+        const st = error.context && error.context.status;
+        throw new Error(st === 404 ? "Die Funktion „ausflug“ ist in Supabase noch nicht eingerichtet." : st === 401 ? "Bitte einmal abmelden und neu einloggen." : navigator.onLine ? "Der Abruf hat nicht geklappt. Bitte später noch einmal versuchen." : "Kein Internet.");
+      }
+      if (!data || !Array.isArray(data.liste)) throw new Error("Unerwartete Antwort der Funktion „ausflug“.");
+      res = data;
+    }
+  } catch (e) { console.error(e); err = e.message; }
+  if (res) { // letzte 8 Tage merken, vergangene verwerfen
+    const all = outCache(); all[day] = res;
+    const keep = Object.entries(all).filter(([k]) => k >= todayKey()).sort((a, b) => Date.parse(b[1].stand) - Date.parse(a[1].stand)).slice(0, 8);
+    store.set(LS.out, JSON.stringify(Object.fromEntries(keep)));
+  }
+  if (outBusy === day) outBusy = "";
+  if (outDay === day) { outErr = err; renderOut(); }
+}
+function outDayButtons() {
+  const wd = clock().getDay(), sa = (6 - wd + 7) % 7, so = (7 - wd) % 7, b = [[0, "Heute"], [1, "Morgen"]];
+  [[sa, "Samstag"], [so, "Sonntag"]].sort((x, y) => x[0] - y[0]).forEach(([n, l]) => b.push(n > 1 ? [n, l] : [n + 7, "Nächster " + l]));
+  b.sort((x, y) => x[0] - y[0]); const known = b.some(([n]) => plusDays(n) === outDay);
+  return b.map(([n, l]) => `<button type="button" data-day="${plusDays(n)}" class="${plusDays(n) === outDay ? "on" : ""}">${l}</button>`).join("")
+    + `<label class="segdate ${known ? "" : "on"}">📅<input type="date" id="outDate" aria-label="Anderen Tag wählen" min="${todayKey()}" max="${plusDays(365)}" value="${known ? "" : outDay}"></label>`;
+}
+function outMatches(e, o) {
+  if (o.free && !e.frei) return false;
+  if (o.city && e.stadt !== "Düsseldorf") return false;
+  return !o.age || ((e.von === null || e.von <= o.age) && (e.bis === null || e.bis >= o.age));
+}
+function outRow(e, i) {
+  const { pic, text } = picFor(e.titel, "🎟️");
+  const ort = [e.ort, e.ort.includes(e.stadt) ? "" : e.stadt].filter(Boolean).join(", ");
+  const meta = [esc(ort), esc(e.alter), e.frei ? '<span class="frei">kostenlos</span>' : esc(e.preis)].filter(Boolean).join(" · ");
+  const z = e.zeiten.slice(0, 3).map(esc).join("<br>") + (e.zeiten.length > 3 ? "<br>…" : "");
+  return `<button type="button" class="ev" data-out="${i}"><span class="ic emo">${pic}</span><span class="evm"><span class="n">${esc(text)}</span><span class="meta">${meta}</span></span><span class="evt">${z}</span></button>`;
+}
+function renderOut() {
+  if (!$("outDays").contains(document.activeElement) || document.activeElement.id !== "outDate") $("outDays").innerHTML = outDayButtons();
+  const o = outOpt(), c = outCache()[outDay], busy = outBusy === outDay;
+  $("outAge").value = String(o.age);
+  [["outFree", o.free], ["outCity", o.city]].forEach(([id, on]) => { $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); });
+  $("outRe").disabled = busy;
+  const label = outDate(outDay).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  outShown = c ? c.liste.filter((e) => outMatches(e, o)) : [];
+  let html = `<div class="tgrp ${outDay === todayKey() ? "today" : ""}">${label}${outShown.length ? `<span class="n">${outShown.length}</span>` : ""}</div>`;
+  if (busy) html += '<div class="empty">Suche Aktivitäten …</div>';
+  if (outErr && !busy) html += `<div class="outnote">${esc(outErr)}</div>`;
+  if (c) {
+    html += outShown.map(outRow).join("");
+    const rest = c.liste.length - outShown.length, bad = c.quellen.filter((q) => !q.ok);
+    if (!outShown.length && !busy) html += `<div class="empty">${rest ? "Nichts passt zu den Filtern." : "Für diesen Tag nichts gefunden."}</div>`;
+    if (rest) html += `<div class="empty">${rest} weitere ${rest > 1 ? "sind" : "ist"} durch Filter ausgeblendet.</div>`;
+    if (bad.length) html += `<div class="outnote">Nicht dabei: ${bad.map((q) => `${esc(q.name)} (${esc(q.fehler)})`).join(", ")}</div>`;
+    html += `<div class="empty">Stand ${hhmm(new Date(c.stand))} Uhr</div>`;
+  }
+  $("outList").innerHTML = html;
+  const d = outDay.split("-").reverse().join(".");
+  $("outSrc").innerHTML = [["Eventim", "https://www.eventim.de/city/duesseldorf-4/freizeit-7/kinder-23/"], ["Stadt-Kultur-Familie", "https://www.stadt-kultur-familie.de/veranstaltungen"],
+    ["Kindaling", `https://www.kindaling.de/veranstaltungen/duesseldorf?q%5Bfor_date_range%5D%5B%5D=${d}&q%5Bfor_date_range%5D%5B%5D=${d}`], ["Musenkuss", "https://www.musenkuss-duesseldorf.de/angebote"]]
+    .map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join("");
+}
+$("outDays").addEventListener("click", (ev) => { const b = ev.target.closest("[data-day]"); if (b) { outDay = b.dataset.day; outErr = ""; renderOut(); loadOut(); } });
+$("outDays").addEventListener("change", (ev) => {
+  const v = ev.target.value; if (ev.target.id !== "outDate" || !v) return;
+  if (v < todayKey() || v > plusDays(365)) { ev.target.value = ""; return; }
+  ev.target.blur(); outDay = v; outErr = ""; renderOut(); loadOut();
+});
+const setOutOpt = (x) => { store.set(LS.outOpt, JSON.stringify({ ...outOpt(), ...x })); renderOut(); };
+$("outAge").onchange = (ev) => setOutOpt({ age: +ev.target.value });
+$("outFree").onclick = () => setOutOpt({ free: !outOpt().free });
+$("outCity").onclick = () => setOutOpt({ city: !outOpt().city });
+$("outRe").onclick = () => loadOut(true);
+$("outList").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-out]"); if (!b) return;
+  const e = outSel = outShown[+b.dataset.out], { pic, text } = picFor(e.titel, "🎟️");
+  $("outPic").textContent = pic; $("outTitle").textContent = text;
+  $("outWhen").textContent = outDate(outDay).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + (e.zeiten.length ? " · " + e.zeiten.join(", ") + " Uhr" : "");
+  $("outWhere").textContent = [e.ort, e.ort.includes(e.stadt) ? "" : e.stadt].filter(Boolean).join(", ");
+  $("outInfo").textContent = [e.alter, e.frei ? "kostenlos" : e.preis, e.hinweis, "Quelle: " + e.quelle].filter(Boolean).join(" · ");
+  $("outOpen").href = safeUrl(e.link); show("dlgOut");
+});
+$("outClose").onclick = () => show("dlgOut", false);
+$("dlgOut").addEventListener("click", (ev) => { if (ev.target.id === "dlgOut") show("dlgOut", false); });
+function outIcs(e, day) {
+  const t = (s) => String(s).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n"), d = outDate(day);
+  const z = e.zeiten[0], st = new Date(d); if (z) st.setHours(+z.slice(0, 2), +z.slice(3), 0, 0);
+  const loc = (x) => icsDt(x, x.getHours(), x.getMinutes()), utc = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Familienorganizer//Ausflug//DE", "BEGIN:VEVENT", `UID:ausflug-${day}-${Date.now()}@familienorganizer`, `DTSTAMP:${utc}`,
+    ...(z ? [`DTSTART:${loc(st)}`, `DTEND:${loc(new Date(st.getTime() + 2 * 36e5))}`] : [`DTSTART;VALUE=DATE:${ymd(d).replace(/-/g, "")}`, `DTEND;VALUE=DATE:${ymd(addDays(d, 1)).replace(/-/g, "")}`]),
+    `SUMMARY:${t(e.titel)}`, `LOCATION:${t([e.ort, e.stadt].filter(Boolean).join(", "))}`, `DESCRIPTION:${t([e.zeiten.length > 1 ? "Zeiten: " + e.zeiten.join(", ") + " Uhr" : "", e.hinweis, e.link].filter(Boolean).join("\n"))}`,
+    `URL:${safeUrl(e.link)}`, "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+}
+$("outCal").onclick = async () => {
+  const file = new File([outIcs(outSel, outDay)], "ausflug.ics", { type: "text/calendar" });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } }
+  catch (e) { if (e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "ausflug.ics"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+
 // Brücke für später: Römers Küche kann Zutaten an die Familienliste schicken
 // (im BakeBook: parent.postMessage({ type: "familie:einkauf", items: ["Mehl", "Eier"] }, "*"))
 window.addEventListener("message", (e) => {
@@ -2039,6 +2212,18 @@ window.addEventListener("message", (e) => {
 /* =========================================================
    DEMO-DATEN (nur im Demo-Modus)
    ========================================================= */
+function demoOut(day) { // erfundene Einträge
+  const e = (titel, ort, stadt, zeiten, von, bis, preis, frei, hinweis, quelle) => ({ titel, ort, stadt, zeiten, von, bis, alter: von === null ? "" : bis > 90 ? `ab ${von} J.` : `${von}–${bis} J.`,
+    preis, frei, hinweis, quelle, link: "https://example.org/" });
+  return { datum: day, stand: new Date().toISOString(),
+    quellen: [{ name: "Stadt-Kultur-Familie", ok: true, anzahl: 4, fehler: "" }, { name: "Kindaling", ok: true, anzahl: 2, fehler: "" }, { name: "Musenkuss", ok: false, anzahl: 0, fehler: "antwortet nicht" }],
+    liste: [e("Mitmach-Ausstellung: Licht und Schatten", "Beispielmuseum", "Düsseldorf", ["10:00"], 5, 99, "", false, "Mit Voranmeldung", "Musenkuss"),
+      e("Puppentheater: Der kleine Drache", "Beispielbühne", "Düsseldorf", ["11:00", "15:00"], 3, 99, "ab 8 €", false, "", "Stadt-Kultur-Familie"),
+      e("Eislaufen für Familien mit Musik und Leihschlittschuhen", "Beispielstadion", "Düsseldorf", ["11:00", "14:00", "17:00"], null, null, "", false, "", "Stadt-Kultur-Familie"),
+      e("Bilderbuchkino in der Bücherei", "Beispielbücherei", "Neuss", ["16:00"], 4, 8, "", true, "", "Stadt-Kultur-Familie"),
+      e("Märchenoper ab 6", "Beispieloper", "Duisburg", ["18:00"], 6, 99, "ab 15 €", false, "", "Stadt-Kultur-Familie"),
+      e("Sternenshow im Planetarium", "Beispielplanetarium", "Erkrath", [], null, null, "", false, "Mehrere Uhrzeiten, bitte auf der Seite prüfen", "Kindaling")] };
+}
 const icsDt = (d, h = 0, m = 0) => ymd(d).replace(/-/g, "") + `T${String(h).padStart(2, "0")}${String(m).padStart(2, "0")}00`;
 function demoIcs(events) {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Familien-Tablet//Demo//DE"];
@@ -2189,7 +2374,7 @@ async function boot() {
 let started = false;
 function startApp() {
   if (started) return; started = true;
-  show("dlgLogin", false); show("app"); show("vKid"); show("vTodo"); show("vShop"); show("vCook"); show("modeNav");
+  show("dlgLogin", false); show("app"); show("vKid"); show("vTodo"); show("vShop"); show("vCook"); show("vOut"); show("modeNav");
   if (!DEMO) { items = getJson(LS.cache, []); todos = getJson(LS.todosCache, []); } // sofort aus dem Gerätespeicher, auch ohne Netz
   setMode(modeFromHash() || (!isWall() && store.get(LS.lastMode)) || "wand");
   renderAll(); renderItems(); setNet();

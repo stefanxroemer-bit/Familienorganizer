@@ -3,8 +3,8 @@
 Familien-Organizer für das Tablet im Flur (Lenovo Idea Tab mit Fully Kiosk) und die iPhones der Familie.
 Eine einzige Datei `index.html`, gehostet über GitHub Pages: https://stefanxroemer-bit.github.io/Familienorganizer/
 
-**Modi:** 🏠 Wand · 🧒 Kind · ✅ Todos · 🛒 Einkaufen · 🍳 Kochen (Römers Küche)
-Direkt öffnen mit `#wand`, `#kind`, `#todos`, `#einkaufen` oder `#kochen` am Ende der Adresse (z. B. für NFC-Chips).
+**Modi:** 🏠 Wand · 🧒 Kind · ✅ Todos · 🛒 Einkaufen · 🍳 Kochen (Römers Küche) · 🎡 Ausflug (Aktivitäten für einen beliebigen Tag)
+Direkt öffnen mit `#wand`, `#kind`, `#todos`, `#einkaufen`, `#kochen` oder `#ausflug` am Ende der Adresse (z. B. für NFC-Chips).
 Neue Aufgabe per Link (Siri-Kurzbefehl): `https://stefanxroemer-bit.github.io/Familienorganizer/?todo=Text&wer=stefan` (`wer` = `stefan`, `kiara` oder `beide`).
 Zum Ausprobieren ohne Konto: `#demo`.
 
@@ -17,6 +17,7 @@ Zum Ausprobieren ohne Konto: `#demo`.
 | Datenbank, Login | Supabase, Region Frankfurt, ein Familienkonto, Row Level Security |
 | Kalender | iCloud „Familie" und „Kind" (öffentlich), Abruf über Edge Function `kalender` |
 | Wetter | Open-Meteo, Standard Düsseldorf |
+| Ausflug | Stadt-Kultur-Familie, Kindaling, Musenkuss über Edge Function `ausflug` (Eventim nur als Link) |
 
 ## Keine Geheimnisse im Code
 
@@ -28,6 +29,7 @@ Zum Ausprobieren ohne Konto: `#demo`.
 1. **iCloud:** Kalender „Familie" und „Kind" anlegen, mit der Familie **teilen** (Schreibrechte) und zusätzlich „Öffentlicher Kalender" einschalten. Die öffentlichen Links nur in die Supabase-Secrets kopieren.
 2. **Supabase:** Projekt anlegen (Frankfurt), im SQL Editor `supabase/schema.sql` und danach `supabase/todos.sql` ausführen, unter Authentication das Familienkonto anlegen.
 3. **Edge Function:** „Deploy a new function" → „Via Editor", Name `kalender`, Inhalt von `supabase/functions/kalender/index.ts`. Secrets `ICAL_FAMILIE` und `ICAL_KIND` anlegen. „Verify JWT" bleibt an.
+   Für den Modus Ausflug genauso eine zweite Funktion `ausflug` mit dem Inhalt von `supabase/functions/ausflug/index.ts` anlegen (keine Secrets nötig).
 4. **Öffnen:** Seite am iPhone öffnen, Supabase-Adresse und Publishable Key eingeben (Project Settings → API), einloggen, über Safari „Zum Home-Bildschirm".
 5. **Tablet:** Fully Kiosk, Seite als Startseite, Bewegungserkennung, Start beim Hochfahren, Kiosk-Sperre mit PIN.
 
