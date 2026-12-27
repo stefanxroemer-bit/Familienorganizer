@@ -241,12 +241,12 @@
   .rest{font-size:15px;font-weight:900;color:var(--muted)}
   @media (min-width:901px){
     .we{min-height:44px}
-    #app .kidzone .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-content:start}
-    #app .kidzone .hero .hellorow,#app .kidzone .hero .kday{grid-column:1/-1}
-    #app .wear{align-self:end;margin-bottom:2px}
+    #app .kidzone .hero{display:flex;flex-flow:row wrap;column-gap:10px;align-content:start}
+    #app .kidzone .hero .hellorow,#app .kidzone .hero .kday{flex:1 0 100%}#app .kidzone .todayrow{flex:1 1 0}
+    #app .wear{align-self:flex-end;margin-bottom:2px}
     #app .cloth span{display:none}
     #app .todayrow{gap:4px;padding-top:6px}#app .bubble{width:86px}#app .bubble .circle{width:70px;height:70px;font-size:41px}
-    #app .todayrow.many{gap:3px}#app .many .bubble{flex:1 1 0;min-width:0;max-width:80px}#app .many .circle{width:58px;height:58px;font-size:34px}#app .bubble .cap{font-size:13px}#app .clothes{gap:5px}#app .cloth .tile{width:44px;height:44px;font-size:28px}
+    #app .todayrow.many{gap:3px}#app .many .bubble{flex:1 1 0;min-width:0;max-width:80px}#app .many .circle{width:58px;height:58px;font-size:34px}#app .bubble .cap{font-size:13px}#app .wear{width:max-content;max-width:min(284px,54%)}#app .clothes{gap:4px;overflow:hidden}#app .cloth{flex:0 1 auto;width:44px;min-width:0}#app .cloth .tile{width:100%;height:44px;font-size:26px}
     .famtd .ic .pdot,.famcal .ic .pdot{bottom:-2px}
     .adult .card{padding-top:8px;padding-bottom:10px}
     .famcal .tgrp{margin:5px 0 0}

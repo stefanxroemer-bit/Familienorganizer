@@ -18,11 +18,11 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 const HANDY = [390, 844], IPAD = [1024, 748], TABLET = [1280, 800];
 const SONNTAG = "2026-12-27T10:30:00+01:00", MITTWOCH = "2026-12-30T10:30:00+01:00";
 
-async function open(size, { hash = "demo", at = SONNTAG, ls = {}, demo = true, api = null, wait = 500, reduced = "reduce", ctx = null } = {}) {
+async function open(size, { hash = "demo", at = SONNTAG, ls = {}, demo = true, api = null, wait = 500, meteo = null, reduced = "reduce", ctx = null } = {}) {
   const c = ctx || await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: size[0] < 500, serviceWorkers: "block", locale: "de-DE", timezoneId: "Europe/Berlin", reducedMotion: reduced });
   if (!ctx) {
     await c.addInitScript((o) => { try { if (sessionStorage.ft_test) return; sessionStorage.ft_test = "1"; for (const [k, v] of Object.entries(o)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (e) {} }, demo ? { ft_demo: "1", ...ls } : ls);
-    await c.route((u) => !u.href.startsWith(BASE), (r) => (api && r.request().url().startsWith("https://abc.supabase.co") ? api.handle(r) : r.abort()));
+    await c.route((u) => !u.href.startsWith(BASE), (r) => (api && r.request().url().startsWith("https://abc.supabase.co") ? api.handle(r) : meteo && r.request().url().includes("/v1/forecast") ? r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(meteo) }) : r.abort()));
   }
   const p = await c.newPage(); p.setDefaultTimeout(4000); p.errs = []; p.on("pageerror", (e) => { if (!/localStorage/.test(e.message)) p.errs.push(e.message); });
   if (at) await p.clock.install({ time: new Date(at) });
@@ -124,6 +124,12 @@ test("Abends bleibt ein noch offener Kindertermin von heute stehen", async () =>
   ok((await p.innerText("#kidToday")).replace(/\u00AD/g, "").includes("Laternenumzug"), "Termin von heute fehlt");
   p = await open(IPAD, { hash: "wand", at: "2026-12-27T20:10:00+01:00", demo: false, ls: KONTO, api: fakeApi({ ics: { kind } }), wait: 900 });
   ok((await p.innerText("#kidToday")).replace(/\u00AD/g, "").includes("Turnen"), "morgen fehlt"); ok((await p.innerText("#kidWeek .top >> nth=0")).includes("29"), "Tag doppelt");
+});
+test("Viel Kleidung bei Regen verdrängt keine Kindertermine", async () => {
+  const T = Array.from({ length: 15 }, (_, i) => new Date(Date.UTC(2026, 11, 20 + i)).toISOString().slice(0, 10)), all = (v) => T.map(() => v), H = T.flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, "0")}:00`));
+  const meteo = { current: { temperature_2m: 1, apparent_temperature: -1, weather_code: 63, is_day: 1, wind_speed_10m: 40 }, hourly: { time: H, apparent_temperature: H.map(() => 1), precipitation_probability: H.map(() => 90) },
+    daily: { time: T, weather_code: all(63), temperature_2m_max: all(4), temperature_2m_min: all(1), precipitation_probability_max: all(90), uv_index_max: all(1), wind_speed_10m_max: all(40), wind_gusts_10m_max: all(60), sunrise: T.map((d) => d + "T08:30"), sunset: T.map((d) => d + "T16:30") } };
+  for (const s of [IPAD, TABLET]) { const p = await open(s, { hash: "wand", at: "2026-12-27T18:10:00+01:00", meteo, wait: 900 }); ok(await p.locator("#clothes .cloth").count() >= 7, "Kleidung"); eq(await p.evaluate(() => ["kidToday", "clothes"].filter((i) => { const e = document.getElementById(i); return e.scrollWidth > e.clientWidth + 1; })), [], String(s)); }
 });
 test("Handy-Übersicht: Streifen fürs Kind, Termine und Aufgaben ohne Scrollen", async () => {
   const p = await open(HANDY, { hash: "wand" });
