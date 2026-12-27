@@ -83,6 +83,11 @@
   .pdot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:900 11px/1 Nunito,sans-serif;color:#fff;box-shadow:0 0 0 2px var(--card)}
   .pdot.stefan,.who.stefan{background:var(--stefan)}.pdot.kiara,.who.kiara{background:var(--kiara)}.pdot.beide,.who.beide{background:var(--beide)}
   .pdot .i{width:14px;height:14px;stroke-width:2.6}
+  .bi{display:inline-block;flex:none;width:1.16em;height:1.16em;vertical-align:-.24em;background-size:400% 300%;background-repeat:no-repeat}
+  /* nachts: helle Kachel bzw. feiner heller Rand, damit dunkle Bilder nicht versinken */
+  .night .bi{filter:drop-shadow(0 0 1.2px rgba(239,229,214,.75))}
+  .night .ic:not(.none),.night .kpic{background:#efe5d6}
+  .night :is(.ic,.kpic,.circle,.tile,.sev .emo) .bi{filter:none}
   .who{display:inline-grid;place-items:center;height:24px;border-radius:999px;font-size:13px;font-weight:900;color:#fff;padding:0 10px}
   .ic{position:relative;width:42px;height:42px;border-radius:13px;background:var(--soft);display:grid;place-items:center;font-size:24px;flex:none}
   .ic .pdot{position:absolute;left:-5px;bottom:-5px}
@@ -285,6 +290,7 @@
   .ktab.on{background:var(--leafsoft);box-shadow:inset 0 0 0 3px var(--leaf)}
   .ktab[data-n]:not([data-n="0"])::after{content:attr(data-n);position:absolute;right:-5px;top:-7px;background:var(--leaf);color:var(--onleaf);border-radius:999px;min-width:24px;height:24px;padding:0 6px;font:900 14px/24px Nunito,sans-serif}
   .kstage{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;min-height:0}
+  .ktab.txt{font-size:21px;font-weight:900;color:var(--text)}
   .kpic{background:var(--soft);border-radius:28px;width:112px;height:112px;font-size:74px;display:grid;place-items:center}
   .kword{font-size:42px;font-weight:900;letter-spacing:2px;line-height:1}
   .gap{display:inline-block;width:.62em;height:.9em;border:3px dashed var(--terra);border-radius:10px;vertical-align:-.08em;margin-right:4px}
@@ -589,11 +595,11 @@
     </section>
     <section class="card ktask">
       <div class="ktabs">
-        <button class="ktab emo hidden" data-task="routine" id="kRoutineTab" aria-label="Routine">🌅</button>
-        <button class="ktab emo" data-task="read" aria-label="Lesen">🔤</button>
-        <button class="ktab emo" data-task="count" aria-label="Zählen">🔢</button>
-        <button class="ktab emo" data-task="sound" aria-label="Silben und Reime">👏</button>
-        <button class="ktab emo" data-task="memo" aria-label="Memory">🃏</button>
+        <button class="ktab emo hidden" data-task="routine" id="kRoutineTab" aria-label="Routine"></button>
+        <button class="ktab txt" data-task="read" aria-label="Lesen">Aa</button>
+        <button class="ktab txt" data-task="count" aria-label="Zählen">123</button>
+        <button class="ktab emo" data-task="sound" aria-label="Silben und Reime" data-emo="👏"></button>
+        <button class="ktab emo" data-task="memo" aria-label="Memory" data-emo="🃏"></button>
       </div>
       <div class="kstage" id="kTask"></div>
     </section>
@@ -879,6 +885,37 @@ const PICS = [
   [/hotel|reise|koffer/, "🧳"], [/hochzeit/, "💍"], [/taufe/, "🕊️"], [/kurs|seminar|schulung|workshop|webinar/, "🎓"],
   [/interview|bewerbung|vorstellungsgespräch/, "🤝"], [/abholen|bringen/, "🚸"], [/tanken/, "⛽"], [/reifen/, "🛞"],
 ];
+/* ---------- Gemalte Symbole ----------
+   Emojis bleiben im Code und im Kalender der Schlüssel. Gibt es dazu ein gemaltes Bild, erscheint das Bild, sonst das Emoji.
+   Eine Zeile je Bogen (bilder/symbole-01.webp, -02 ...), 4 Spalten x 3 Reihen, "-" = nicht benutzt. */
+const BOEGEN = [
+  "🏫 - 🤸 📖 👵 🎨 🧥 🗑 🌤 - 🧸 🦁",
+  "🌧 ☀ 🌙 ☁ 🌫 🌦 🌨 ⛈ ❄ 💨 🧊 🌈",
+  "🧣 🧤 👖 🧶 👕 🩳 🧢 ☂ 👢 🥾 🩴 🕶",
+  "👟 👞 🧦 🎩 🧴 🎒 🧳 ⌚ 🏊 🧺 👃 👄",
+  "👴 👨 👩 🗣 💆 💇 🧘 🏃 🧗 🏄 🤡 🎅",
+  "⛸ ⛷ 🛷 🩰 ⚽ 🎾 ⛳ 🎹 🎸 🎵 🎺 🪁",
+  "🦷 💉 🩺 💊 🚽 🪥 🛁 🪞 🥣 🛏 🦵 👏",
+  "🏮 🎂 🎄 🐣 🎉 💍 🕊 ❤ 🎁 🎈 ⭐ 🔔",
+  "🎬 🎭 🎪 📚 🃏 🎲 🪄 🪐 🎟 📸 🛝 🧹",
+  "🚲 🚌 🚆 ✈ 🚗 ⛵ 🚀 🛸 🏖 🏝 🏡 🏛",
+  "📦 💼 🔧 🛒 💶 📄 📞 🔋 ✉ 🖨 📅 🚸",
+  "🍦 🥐 🍕 🍽 🍻 🍷 ☕ 🍳 🥩 🍝 🍪 🧃",
+  "🍎 🍌 🍐 🍉 🍇 🍋 🍓 🍅 🥕 🥒 🥦 🥜",
+  "🍞 🧀 🍰 🍭 🥛 🍄 🌸 🌷 🌹 🍀 🌱 🌳",
+  "🐴 🐮 🐷 🐐 🐓 🐶 🐱 🐰 🐭 🦆 🐾 🦔",
+  "🐒 🐻 🐯 🐘 🦒 🦓 🦊 🐸 🐧 🐟 🐳 🐙",
+  "🦕 🐉 🦖 🦄 🐬 🐝 🐞 🐛 🪱 🪰 🌅 🌲",
+];
+const GLEICH = { "🗓": "📅", "🏠": "🏡", "🏘": "🏡", "🧾": "📄", "🏦": "🏛", "🥖": "🍞", "🤝": "💼", "✨": "⭐", "🛍": "🛒", "🐠": "🐟", "🎓": "📚", "🎤": "🎵", "🛞": "🚗", "⛽": "🚗", "🥵": "☀" }; // teilen sich ein Bild
+const BILDER = new Map();
+BOEGEN.forEach((z, b) => z.split(" ").forEach((e, i) => { if (e !== "-") BILDER.set(e, [b + 1, i % 4, i >> 2]); }));
+const nurEmoji = (e) => String(e).replace(/[\uFE0F\u{1F3FB}-\u{1F3FF}]|\u200D[\u2640\u2642]/gu, "");
+function bild(e) {
+  const k = nurEmoji(e), b = BILDER.get(GLEICH[k] || k);
+  return b ? `<i class="bi" aria-hidden="true" style="background-image:url(bilder/symbole-${String(b[0]).padStart(2, "0")}.webp);background-position:${(b[1] * 100 / 3).toFixed(2)}% ${b[2] * 50}%"></i>` : esc(e || "");
+}
+
 const EMOJI_START = /^(\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*)+/u;
 function picFor(title, fallback = "⭐") {
   const t = String(title || "");
@@ -1029,7 +1066,7 @@ function renderWarnings() {
       if (max >= 30) out.push(["🥵", `${day} Hitze bis ${Math.round(max)}°`]);
     }
   }
-  $("wxWarn").innerHTML = out.slice(0, 3).map(([e, t]) => `<div><span class="emo">${e}</span>${esc(t)}</div>`).join("");
+  $("wxWarn").innerHTML = out.slice(0, 3).map(([e, t]) => `<div><span class="emo">${bild(e)}</span>${esc(t)}</div>`).join("");
 }
 
 function todayWx(offset = 0) {
@@ -1052,8 +1089,8 @@ function todayWx(offset = 0) {
 
 function renderWeather() {
   const c = wx && wx.current, t = wx && todayWx();
-  const h = !wx ? `<span class="big emo">🌈</span><div><div class="temp">--°</div><div class="sub">Wetter offline</div></div>`
-    : `<span class="big emo">${wxIcon(c.weather_code, c.is_day)}</span><div><div class="temp">${Math.round(c.temperature_2m)}°</div><div class="sub">${t ? `${Math.round(t.min)}° bis ${Math.round(t.max)}°` : ""}</div></div>`;
+  const h = !wx ? `<span class="big emo">${bild("🌈")}</span><div><div class="temp">--°</div><div class="sub">Wetter offline</div></div>`
+    : `<span class="big emo">${bild(wxIcon(c.weather_code, c.is_day))}</span><div><div class="temp">${Math.round(c.temperature_2m)}°</div><div class="sub">${t ? `${Math.round(t.min)}° bis ${Math.round(t.max)}°` : ""}</div></div>`;
   ["weather", "kWeather", "hWeather"].forEach((id) => { $(id).innerHTML = h; });
 }
 
@@ -1250,7 +1287,7 @@ const soft = (t) => esc(String(t).split(" ").map((w) => {
 // Platzhalter beim allerersten Laden (nur solange es keine gemerkten Daten gibt)
 const skel = (n, label) => `<div role="status"><span class="vh">${label}</span>${'<div class="skel"></div>'.repeat(n)}</div>`;
 const pdot = (who) => (who ? `<span class="pdot ${esc(who)}" title="${PEOPLE[who] || "Beide"}">${PDOT[who] || PDOT.beide}</span>` : "");
-const icHtml = (pic, who, attr = "") => `<span class="ic emo ${pic ? "" : "none"}"${attr}>${pic}${pdot(who)}</span>`;
+const icHtml = (pic, who, attr = "") => `<span class="ic emo ${pic ? "" : "none"}"${attr}>${bild(pic)}${pdot(who)}</span>`;
 function famEvHtml(e, today) {
   const w = splitWho(e.title), p = picFor(w.title, "");
   const now = clock(), soon = !e.allDay && e.end > now && e.start - now < 60 * 6e4, past = !e.allDay && e.end <= now;
@@ -1274,17 +1311,17 @@ function renderKid() {
   const none = kid ? "Freier Tag" : srv === "weg" || srv === "offline" || (calReady && calUnsure) ? "Gerade offline" : calReady ? "Kalender fehlt" : "";
   const next = todays.filter((e) => !over(e)), some = next.length ? next : todays; // Streifen: was noch kommt
   $("stripEv").innerHTML = some.length ? some.slice(0, 2).map((e, i) => { const p = picFor(e.title), more = i === 1 && some.length > 2 ? ` +${some.length - 2}` : "";
-    return `<span class="sev"><span class="emo">${p.pic}</span><span>${e.allDay ? "" : `<b>${hhmm(e.start)}${more}</b>`}${soft(p.text)}${e.allDay ? more : ""}</span></span>`; }).join("")
-    : none ? `<span class="sev"><span class="emo">🏡</span><span>${none}</span></span>` : '<span class="skel"></span>';
+    return `<span class="sev"><span class="emo">${bild(p.pic)}</span><span>${e.allDay ? "" : `<b>${hhmm(e.start)}${more}</b>`}${soft(p.text)}${e.allDay ? more : ""}</span></span>`; }).join("")
+    : none ? `<span class="sev"><span class="emo">${bild("🏡")}</span><span>${none}</span></span>` : '<span class="skel"></span>';
   const bubbles = (words) => todays.length
     ? (words || todays.length < 5 ? todays : todays.slice(0, 3)).map((e) => {
         const p = picFor(e.title), done = over(e), kw = kidWord(e.title, p.pic);
         const time = e.allDay ? "" : hhmm(e.start);
         const full = kw && kw.toLowerCase() !== p.text.toLowerCase() ? soft(p.text) : "";
-        return `<div class="bubble ${done ? "done" : ""}" data-say="${esc(kw || p.text)}"${words ? "" : detAttr(e, p.pic, p.text)}><div class="circle emo">${p.pic}</div>`
+        return `<div class="bubble ${done ? "done" : ""}" data-say="${esc(kw || p.text)}"${words ? "" : detAttr(e, p.pic, p.text)}><div class="circle emo">${bild(p.pic)}</div>`
           + (words ? `${kw ? `<div class="kw">${wordHtml(kw)}</div>` : ""}<div class="cap">${[time, kw ? full : soft(p.text)].filter(Boolean).join("<br>")}</div>` : `<div class="cap">${time ? time + "<br>" : ""}${soft(p.text)}</div>`) + `</div>`;
       }).join("") + (words || todays.length < 5 ? "" : `<div class="bubble"><div class="circle">+${todays.length - 3}</div></div>`)
-    : none ? `<div class="bubble" data-say="${kid ? none : ""}"><div class="circle emo">🏡</div>${words && kid ? `<div class="kw">${wordHtml("Frei")}</div>` : `<div class="cap">${none}</div>`}</div>`
+    : none ? `<div class="bubble" data-say="${kid ? none : ""}"><div class="circle emo">${bild("🏡")}</div>${words && kid ? `<div class="kw">${wordHtml("Frei")}</div>` : `<div class="cap">${none}</div>`}</div>`
     : '<div class="skel k"></div><div class="skel k"></div>';
   document.querySelector("#vKid .hero").classList.toggle("full", todays.length > 2); document.querySelector("#vKid .hero").classList.toggle("two", todays.length > 1); ["kidToday", "kToday"].forEach((x) => $(x).classList.toggle("many", todays.length > 2));
   $("kidToday").innerHTML = bubbles(false);
@@ -1292,7 +1329,7 @@ function renderKid() {
 
   // Kleidung
   const cl = wx
-    ? clothesFor(todayWx(evening ? 1 : 0)).map(([e, l, warn]) => `<div class="cloth" data-say="${esc(l.replace(/\u00AD/g, ""))}"><div class="tile emo ${warn ? "warn" : ""}">${e}</div><span>${l}</span></div>`).join("")
+    ? clothesFor(todayWx(evening ? 1 : 0)).map(([e, l, warn]) => `<div class="cloth" data-say="${esc(l.replace(/\u00AD/g, ""))}"><div class="tile emo ${warn ? "warn" : ""}">${bild(e)}</div><span>${l}</span></div>`).join("")
     : '<div class="empty">Wetter wird geladen …</div>';
   $("clothes").innerHTML = cl; $("kClothes").innerHTML = cl;
 
@@ -1303,16 +1340,16 @@ function renderKid() {
       const d = addDays(focus, i), evs = kid ? eventsOnDay(kid, d) : [], di = wx ? wx.daily.time.indexOf(ymd(d)) : -1, max = !words ? 3 : !isWall() ? 9 : evs.length > 3 ? 2 : 3, shown = evs.slice(0, max);
       const evHtml = shown.map((e) => {
         const p = picFor(e.title), kw = kidWord(e.title, p.pic);
-        if (!words) return `<div class="we" role="button" tabindex="0"${detAttr(e, p.pic, p.text)}><span class="emo">${p.pic}</span><span class="ww">${soft(p.text)}</span></div>`;
+        if (!words) return `<div class="we" role="button" tabindex="0"${detAttr(e, p.pic, p.text)}><span class="emo">${bild(p.pic)}</span><span class="ww">${soft(p.text)}</span></div>`;
         const full = kw && kw.toLowerCase() === p.text.toLowerCase() ? "" : `<span class="wf">${soft(p.text)}</span>`;
-        return `<div class="we ${kw ? (full ? "" : "one") : "solo"}" data-say="${esc(kw || p.text)}"><span class="emo">${p.pic}</span>${kw ? `<span class="ww">${wordHtml(kw)}</span>` : ""}${full}</div>`;
+        return `<div class="we ${kw ? (full ? "" : "one") : "solo"}" data-say="${esc(kw || p.text)}"><span class="emo">${bild(p.pic)}</span>${kw ? `<span class="ww">${wordHtml(kw)}</span>` : ""}${full}</div>`;
       }).join("") + (evs.length > max ? `<div class="rest">+${evs.length - max}</div>` : "");
       // kurzer erster Eintrag (Kita) schmal, damit lange Titel Platz haben
       const len = shown.map((e) => picFor(e.title).text.length), eng = !words && len.reduce((a, b) => a + b, 0) > 42; // viel Text: kleiner, Breite nach Länge
       const kurz = shown.length > 1 && picFor(shown[0].title).text.length <= 7, n = shown.length;
       const cols = words ? "" : ` style="grid-template-columns:${shown.map((e, k) => `minmax(0,${eng ? Math.min(20, Math.max(9, len[k])) : kurz ? (k ? (n === 2 ? 2.3 : 1.1) : 0.72) : 1}fr)`).join(" ")}${evs.length > max ? " auto" : ""}"`;
       w += `<div class="wd"><div class="top" style="background:var(--d${((d.getDay() + 6) % 7) + 1})"><b>${d.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "")}</b><small>${d.getDate()}.</small></div>`
-        + `<div class="wxrow">${di >= 0 ? `<span class="wx emo">${wxIcon(wx.daily.weather_code[di])}</span><span class="wt">${Math.round(wx.daily.temperature_2m_max[di])}°</span>` : ""}</div><div class="evs${eng ? " eng" : ""}"${cols}>${evHtml}</div></div>`;
+        + `<div class="wxrow">${di >= 0 ? `<span class="wx emo">${bild(wxIcon(wx.daily.weather_code[di]))}</span><span class="wt">${Math.round(wx.daily.temperature_2m_max[di])}°</span>` : ""}</div><div class="evs${eng ? " eng" : ""}"${cols}>${evHtml}</div></div>`;
     }
     return w;
   };
@@ -1497,35 +1534,36 @@ function toggleStep(k, i) {
 const heartY = (n, all) => 88 - (n / all) * 96;
 function routineHtml(k) {
   const r = ROUTINES[k], done = new Set(routineDone(k)), n = done.size, all = r.steps.length, herz = "M50 84C18 60 6 44 6 27A21 21 0 0 1 50 19 21 21 0 0 1 94 27C94 44 82 60 50 84z";
-  return `<div class="rgrid">${r.steps.map(([e, l], i) => `<button class="rstep ${done.has(i) ? "on" : ""}" data-rstep="${i}" aria-pressed="${done.has(i)}"><span class="emo">${e}</span><span class="rl">${l}</span></button>`).join("")}</div>`
+  return `<div class="rgrid">${r.steps.map(([e, l], i) => `<button class="rstep ${done.has(i) ? "on" : ""}" data-rstep="${i}" aria-pressed="${done.has(i)}"><span class="emo">${bild(e)}</span><span class="rl">${l}</span></button>`).join("")}</div>`
     + `<div class="hrow"><svg class="heart" data-n="${n}" viewBox="0 0 100 90" role="img" aria-label="${n} von ${all} geschafft"><clipPath id="herz"><path d="${herz}"/></clipPath><path class="hb" d="${herz}"/><g clip-path="url(#herz)"><path class="hf" style="transform:translateY(${heartY(n, all)}px)" d="M-20 6Q-10-2 0 6T20 6 40 6 60 6 80 6 100 6 120 6V120H-20z"/></g><path class="ho" d="${herz}"/></svg><div class="rdone" role="status">${n === all ? "Alles geschafft!" : ""}</div></div>`;
 }
 const letterLabel = (l, cas) => (cas === "upper" ? l : cas === "lower" ? l.toLowerCase() : `${l} ${l.toLowerCase()}`);
-const objs = (e, n) => `<div class="kobjs">${Array.from({ length: n }, () => `<button class="kobj emo" data-cnt>${e}</button>`).join("")}</div>`;
+const objs = (e, n) => `<div class="kobjs">${Array.from({ length: n }, () => `<button class="kobj emo" data-cnt>${bild(e)}</button>`).join("")}</div>`;
 function taskHtml(t) {
   switch (t.type) {
-    case "anlaut": return `<div class="kpic emo">${t.w[0]}</div>
+    case "anlaut": return `<div class="kpic emo">${bild(t.w[0])}</div>
       <div class="kword"><span class="gap"></span>${esc(t.w[1].slice(1))}</div>
       <div class="kopts">${t.opts.map((o) => `<button class="kopt" data-ans="${o}">${letterLabel(o, t.cas)}</button>`).join("")}</div>`;
-    case "word": return `<div class="kpic emo">${t.w[0]}</div>
+    case "word": return `<div class="kpic emo">${bild(t.w[0])}</div>
       <div class="kopts">${t.opts.map((o) => `<button class="kopt small" data-ans="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
-    case "rhyme": return `<div class="kpic emo">${t.a[0]}</div><div class="ksub">${esc(t.a[1])} reimt sich auf …</div>
-      <div class="kopts">${t.opts.map((o) => `<button class="kopt pic" data-ans="${esc(o[1])}"><span class="emo">${o[0]}</span><span class="kol">${esc(o[1])}</span></button>`).join("")}</div>`;
-    case "memo": return `<div class="kmemo c${t.cards.length}">${t.cards.map((c, i) => `<button class="mcard" data-mc="${i}"><span class="mback emo">⭐</span><span class="mface ${c.emo ? "emo" : ""}">${esc(c.face)}</span></button>`).join("")}</div>`;
-    case "syl": return `<div class="kpic emo">${t.w[0]}</div><div class="kword" style="font-size:36px">${esc(t.w[1])}</div>
-      <div class="kopts">${t.opts.map((o) => `<button class="kopt small" data-ans="${o}">${"👏".repeat(o)}</button>`).join("")}</div>`;
+    case "rhyme": return `<div class="kpic emo">${bild(t.a[0])}</div><div class="ksub">${esc(t.a[1])} reimt sich auf …</div>
+      <div class="kopts">${t.opts.map((o) => `<button class="kopt pic" data-ans="${esc(o[1])}"><span class="emo">${bild(o[0])}</span><span class="kol">${esc(o[1])}</span></button>`).join("")}</div>`;
+    case "memo": return `<div class="kmemo c${t.cards.length}">${t.cards.map((c, i) => `<button class="mcard" data-mc="${i}"><span class="mback emo">${bild("⭐")}</span><span class="mface ${c.emo ? "emo" : ""}">${c.emo ? bild(c.face) : esc(c.face)}</span></button>`).join("")}</div>`;
+    case "syl": return `<div class="kpic emo">${bild(t.w[0])}</div><div class="kword" style="font-size:36px">${esc(t.w[1])}</div>
+      <div class="kopts">${t.opts.map((o) => `<button class="kopt small" data-ans="${o}">${bild("👏").repeat(o)}</button>`).join("")}</div>`;
     case "count": return `${objs(t.e, t.n)}<div class="kopts">${t.opts.map((o) => `<button class="kopt" data-ans="${o}">${o}</button>`).join("")}</div>`;
-    case "plus": return `${objs(t.e, t.n)}<div class="kplus">+ <span class="emo" style="font-size:44px">${t.e}</span></div>
+    case "plus": return `${objs(t.e, t.n)}<div class="kplus">+ <span class="emo" style="font-size:44px">${bild(t.e)}</span></div>
       <div class="kopts">${t.opts.map((o) => `<button class="kopt" data-ans="${o}">${o}</button>`).join("")}</div>`;
-    case "more": return `<div class="kgroups">${["a", "b"].map((g) => `<button class="kgroup emo" data-ans="${g}">${Array.from({ length: t[g] }, () => `<span>${t.e}</span>`).join("")}</button>`).join("")}</div>`;
+    case "more": return `<div class="kgroups">${["a", "b"].map((g) => `<button class="kgroup emo" data-ans="${g}">${Array.from({ length: t[g] }, () => `<span>${bild(t.e)}</span>`).join("")}</button>`).join("")}</div>`;
   }
   return "";
 }
+document.querySelectorAll("[data-emo]").forEach((b) => { b.innerHTML = bild(b.dataset.emo); });
 function renderTasks() {
   const d = daySt(clock()), rk = activeRoutine(), rt = $("kRoutineTab");
   if (!kTab || (kTab === "routine" && !rk)) kTab = "read";
   rt.classList.toggle("hidden", !rk);
-  if (rk) { rt.textContent = ROUTINES[rk].emo; }
+  if (rk) { rt.innerHTML = bild(ROUTINES[rk].emo); }
   document.querySelectorAll(".ktab").forEach((b) => {
     b.classList.toggle("on", b.dataset.task === kTab);
     b.dataset.n = b.dataset.task === "routine" ? (rk ? routineDone(rk).length : 0) : +d[b.dataset.task] || 0;
@@ -1567,7 +1605,7 @@ function solved(el) {
   const had = kinds(daySt(clock())) >= 2;
   el.classList.add("ok"); markDone(kTab); adapt(kTab, true, curMiss === 0);
   const fresh = !had && kinds(daySt(clock())) >= 2;
-  $("kTask").insertAdjacentHTML("beforeend", `<div class="kcheer emo">${fresh ? stickerOf(clock()) : "⭐"}</div>`);
+  $("kTask").insertAdjacentHTML("beforeend", `<div class="kcheer emo">${bild(fresh ? stickerOf(clock()) : "⭐")}</div>`);
   busy = true;
   setTimeout(() => { busy = false; if (mode === "kid") renderTasks(); }, fresh ? 1600 : 900);
 }
@@ -1581,7 +1619,7 @@ let detTimer;
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest("[data-det]"); if (!el || ev.target.closest("#vKid")) return;
   let d; try { d = JSON.parse(el.dataset.det); } catch (e) { return; }
-  $("detPic").textContent = d.p; $("detTitle").textContent = d.t; $("detWhen").textContent = d.w;
+  $("detPic").innerHTML = bild(d.p); $("detTitle").textContent = d.t; $("detWhen").textContent = d.w;
   $("detLoc").textContent = d.l || ""; $("detWho").innerHTML = d.who ? `<span class="who ${esc(d.who)}">${esc(PEOPLE[d.who] || "")}</span>` : "";
   show("dlgDet"); clearTimeout(detTimer); detTimer = setTimeout(() => show("dlgDet", false), 30000);
 });
@@ -1784,7 +1822,7 @@ function renderFocus() {
   const groups = new Map();
   open.forEach((i) => { const a = aisleOf(i.name); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(i); });
   let h = [...groups.keys()].sort((x, y) => x - y).map((a) =>
-    `<div class="aisle"><span class="emo">${AISLES[a][1]}</span>${AISLES[a][0]}</div>${groups.get(a).map(itemHtml).join("")}`).join("");
+    `<div class="aisle"><span class="emo">${bild(AISLES[a][1])}</span>${AISLES[a][0]}</div>${groups.get(a).map(itemHtml).join("")}`).join("");
   if (!open.length) h = `<div class="empty" style="font-size:19px;padding:20px 2px">${total ? "Alles im Wagen." : "Die Liste ist leer. Oben eintippen oder eine Schnelltaste antippen."}</div>`;
   if (done.length) h += `<div class="aisle">Im Wagen</div>${done.map(itemHtml).join("")}`;
   $("sfList").innerHTML = h;
@@ -2187,7 +2225,7 @@ function outRow(e, i) {
   const ort = [e.ort, e.ort.includes(e.stadt) ? "" : e.stadt].filter(Boolean).join(", ");
   const meta = [esc(ort), esc(e.alter), e.frei ? '<span class="frei">kostenlos</span>' : esc(e.preis)].filter(Boolean).join(", ");
   const z = e.zeiten.slice(0, 3).map(esc).join("<br>") + (e.zeiten.length > 3 ? "<br>…" : "");
-  return `<button type="button" class="ev" data-out="${i}"><span class="evt">${z}</span><span class="ic emo">${pic}</span><span class="evm"><span class="n">${esc(text)}</span><span class="meta">${meta}</span></span></button>`;
+  return `<button type="button" class="ev" data-out="${i}"><span class="evt">${z}</span><span class="ic emo">${bild(pic)}</span><span class="evm"><span class="n">${esc(text)}</span><span class="meta">${meta}</span></span></button>`;
 }
 function renderOut() {
   if (!$("outDays").contains(document.activeElement) || document.activeElement.id !== "outDate") $("outDays").innerHTML = outDayButtons();
@@ -2233,7 +2271,7 @@ $("outList").addEventListener("click", (ev) => {
   if (ev.target.closest('[data-act="outretry"]')) { loadOut(true); return; }
   const b = ev.target.closest("[data-out]"); if (!b) return;
   const e = outSel = outShown[+b.dataset.out], { pic, text } = outPic(e.titel);
-  $("outPic").textContent = pic; $("outTitle").textContent = text;
+  $("outPic").innerHTML = bild(pic); $("outTitle").textContent = text;
   $("outWhen").textContent = outDate(outDay).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + (e.zeiten.length ? " · " + e.zeiten.join(", ") + " Uhr" : "");
   $("outWhere").textContent = [e.ort, e.ort.includes(e.stadt) ? "" : e.stadt].filter(Boolean).join(", ");
   $("outInfo").textContent = [e.alter, e.frei ? "kostenlos" : e.preis, e.hinweis, "Quelle: " + e.quelle].filter(Boolean).join(", ");

@@ -47,6 +47,11 @@ Zum Ausprobieren ohne Konto: `#demo`.
 
 **Bedienung:** Plus in der Übersicht trägt Aufgabe oder Einkauf ein. Aufgabe antippen = Datum, Person und Wiederholung ändern, nach links wischen = löschen. Abhaken, Anlegen und Löschen lassen sich rückgängig machen. Am Handy stehen Kochen, Ausflug und Einstellungen unter „Mehr". Neu laden: Einstellungen → „App aktualisieren".
 
+## Gemalte Symbole
+
+Emojis bleiben der Schlüssel, die App zeigt dazu ein gemaltes Bild aus `bilder/symbole-01.webp` bis `-17.webp` (je 4 x 3 Motive). Emojis ohne Bild erscheinen wie gewohnt.
+Neuer Bogen: Bild (1024 x 768, weißer Grund) mit `python3 bilder/symbole.py bilder bogen18.jpg` freistellen, in `index.html` eine Zeile in `BOEGEN` ergänzen und in `sw.js` die Anzahl und den Namen `CACHE` hochzählen.
+
 ## Update
 
 Geänderte Dateien im Repo ersetzen → nach ca. 1 Minute live. Ändern sich Dateien in `lib/`, in `sw.js` den Namen `familie-v3` hochzählen. Geräte laden nachts um 3 Uhr neu.
