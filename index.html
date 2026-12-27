@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Familie">
-<meta name="theme-color" content="#f6f5ee">
+<meta name="theme-color" content="#fbf7f1">
 <title>Familie</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -16,28 +16,29 @@
 <link rel="modulepreload" href="lib/ical.js">
 <style>
   /* =========================================================
-     v3.0 Gestaltung. Farben aus dem App-Symbol: Blattgrün, Sonnengelb, helles Papier.
-     Kräftig ist nur die Himmel-Szene im Kinderbereich, der Rest bleibt ruhig.
+     v3.1 Gestaltung im Gouache-Stil von Römers Küche: Creme, Oliv, Terrakotta, Espresso, etwas Ocker.
+     Hügel, Haus, Himmel und Papier sind gemalte Bilder aus bilder/, Farben wie in Römers Küche.
      ========================================================= */
   @font-face{font-family:Nunito;src:url(lib/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
   :root{
-    --bg:#f6f5ee; --card:#ffffff; --soft:#f2f0e7; --line:#e4e1d4;
-    --text:#24302a; --muted:#5b655f;
-    --leaf:#3f6b4a; --onleaf:#ffffff; --leafsoft:#e2eee2; --sun:#f2c46b; --sunsoft:#fdf1d5;
-    --late:#c2352d; --latesoft:#fbe3e0; --now:#a9500a; --stefan:#3d6be0; --kiara:#9443d8; --beide:#6f7a74;
-    --shadow:0 1px 2px rgba(50,60,40,.06),0 6px 20px rgba(50,60,40,.06);
+    --bg:#fbf7f1; --card:#fffdf9; --soft:#f1e8dc; --line:#e3d8ca;
+    --text:#2a211b; --muted:#65594e;
+    --leaf:#4f682f; --onleaf:#ffffff; --leafsoft:#e8ebd3; --sun:#d9a441; --sunsoft:#f8e9c9; --terra:#b4472d;
+    --late:#a1271c; --latesoft:#f6ddd4; --now:#95490f; --stefan:#356291; --kiara:#8c4570; --beide:#776a5d;
+    --shadow:0 1px 2px rgba(80,55,35,.07),0 6px 20px rgba(80,55,35,.07);
     --r:24px;
-    --d1:#ff9aa2; --d2:#ffb870; --d3:#ffd96a; --d4:#8fd694; --d5:#7cc6fe; --d6:#b79cf2; --d7:#ff9ccf; /* Mo bis So */
+    --d1:#dc9079; --d2:#e3ad66; --d3:#e6cf7f; --d4:#aeb978; --d5:#9dbbc4; --d6:#bba6bf; --d7:#dda9a4; /* Mo bis So */
   }
   body.night{
-    --bg:#151b19; --card:#202926; --soft:#2b3531; --line:#38433e; --text:#eef2ec; --muted:#a6b1aa;
-    --leaf:#92d0a2; --onleaf:#13211a; --leafsoft:#2a4335; --sunsoft:#40371f;
-    --late:#ff9a90; --latesoft:#4b2b29; --now:#ffb870; --stefan:#4169dc; --kiara:#964bd8; --beide:#69746e;
+    --bg:#1b1613; --card:#26201b; --soft:#322a24; --line:#3d342d; --text:#f3ebe2; --muted:#bfb1a3;
+    --leaf:#a3c075; --onleaf:#1b1613; --leafsoft:#38402a; --sunsoft:#43361f; --terra:#e0785a;
+    --late:#f09a8c; --latesoft:#4b2a24; --now:#eeb06a; --stefan:#3f6fa3; --kiara:#9a4f7d; --beide:#7a6d61;
     --shadow:0 6px 20px rgba(0,0,0,.28);
+    background-image:none;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0}html{overflow-x:clip}
-  body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .6s,color .6s}
+  body{min-height:100vh;background:var(--bg) url(bilder/papier.webp) 0 0/256px;color:var(--text);font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .6s,color .6s}
   button,input,select{font:inherit;color:inherit}
   button{cursor:pointer}
   h2,h3,p{margin:0}
@@ -177,28 +178,27 @@
 
   /* ---------- Himmel-Szene: Sonnenstand und Wetter wie draußen ---------- */
   .hero{position:relative;overflow:hidden;border-radius:var(--r);padding:14px 16px;isolation:isolate;display:flex;flex-direction:column;min-width:0;
-    --ink:#1f2f36;--ink2:#3f525a;--tray:rgba(255,255,255,.62);color:var(--ink);background:linear-gradient(#bfe2f5,#eaf6ee)}
-  .hero.dawn{background:linear-gradient(#ffd7b0,#fdeed8)}
-  .hero.dusk{background:linear-gradient(#f3b3a6,#fde0b8)}
-  .hero.grey{background:linear-gradient(#c5d3db,#e8eeec)}
-  .hero.dark{--ink:#fff;--ink2:#d5def0;--tray:rgba(255,255,255,.14);background:linear-gradient(#1b2650,#3b4a7c)}
-  .hero.dark.grey{background:linear-gradient(#242d42,#48536b)}
+    --ink:#2a211b;--ink2:#574a3f;--tray:rgba(255,253,249,.74);color:var(--ink);background:url(bilder/himmel.webp) center/900px,linear-gradient(#d3dfdc,#f6eedd)}
+  .hero.dawn{background:url(bilder/himmel.webp) center/900px,linear-gradient(#f1cda2,#fbeeda)}
+  .hero.dusk{background:url(bilder/himmel.webp) center/900px,linear-gradient(#e5ad90,#f7dfbb)}
+  .hero.grey{background:url(bilder/himmel.webp) center/900px,linear-gradient(#cfcdc4,#ece6da)}
+  .hero.dark{--ink:#fbf3e8;--ink2:#ddd0c1;--tray:rgba(38,30,25,.62);background:linear-gradient(#23262f,#4a4243)}
+  .hero.dark.grey{background:linear-gradient(#2c2b2d,#4b4643)}
   .scene,.scene>*{position:absolute;pointer-events:none}
   .scene{inset:0;z-index:-1}
   /* Sonne und Mond wandern nur in ihrem eigenen Feld zwischen Begrüßung und Wetter, nie hinter Text */
   .arc{position:relative;flex:1;height:46px;margin:0 10px;pointer-events:none}
   .arc>*{position:absolute}
-  .orb{width:44px;height:44px;border-radius:50%;background:#ffcf4d;box-shadow:0 0 0 7px rgba(255,214,102,.3)}
-  .moon{width:40px;height:40px;right:0;top:0;border-radius:50%;box-shadow:inset -11px -4px 0 0 #f7edc9}
-  .scene .hill{left:0;bottom:0;width:100%;height:44%}
-  .scene .h1{fill:#b9dcae}.scene .h2{fill:#9ccb95}
-  .dawn .h1{fill:#cddba4}.dawn .h2{fill:#b2cc92}.dusk .h1{fill:#c9c796}.dusk .h2{fill:#a9b985}
-  .snow .h1{fill:#f4f8fa}.snow .h2{fill:#e3ecf0}
-  .dark .h1{fill:#2b4350}.dark .h2{fill:#223842}.dark.snow .h1{fill:#7f8fae}.dark.snow .h2{fill:#6b7b9b}
+  .orb{width:46px;height:46px;background:url(bilder/sonne.webp) center/contain no-repeat}
+  .moon{width:46px;height:46px;right:0;top:0;background:url(bilder/mond.webp) center/contain no-repeat}
+  .scene .hill{left:0;bottom:0;width:100%;height:44%;background:url(bilder/huegel-tag.webp) center top/cover no-repeat}
+  .dawn .hill,.dusk .hill{background-image:url(bilder/huegel-abend.webp)}
+  .snow .hill{background-image:url(bilder/huegel-schnee.webp)}
+  .dark .hill{background-image:url(bilder/huegel-nacht.webp)}
   .scene .fall{inset:0;opacity:.6}
-  .regen{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='54'%3E%3Cpath d='M12 6l-4 13M34 32l-4 13' stroke='%236f93ad' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E")}
+  .regen{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='54'%3E%3Cpath d='M12 6l-4 13M34 32l-4 13' stroke='%23778a8c' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E")}
   .flocken{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='58' fill='%23fff'%3E%3Ccircle cx='12' cy='12' r='3.4'/%3E%3Ccircle cx='42' cy='38' r='2.6'/%3E%3Ccircle cx='50' cy='8' r='1.8'/%3E%3C/svg%3E")}
-  .scene .house{display:none;right:28px;width:128px}
+  .scene .house{display:none;right:28px;width:150px;height:110px;background:url(bilder/haus-tag.webp) center/contain no-repeat}.scene .house.licht{background-image:url(bilder/haus-licht.webp)}
   .kday{font-size:15px;font-weight:900}.kday:empty{display:none}
   .hellorow{display:flex;align-items:center;justify-content:space-between;gap:0}
   .hello{font-size:26px;font-weight:900;letter-spacing:-.3px;white-space:nowrap}
@@ -208,17 +208,17 @@
   .weather .sub{font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap;margin-top:2px}
   .todayrow{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:8px 2px 2px;min-width:0}
   .bubble{flex:none;display:flex;flex-direction:column;align-items:center;width:96px;cursor:pointer}
-  .bubble .circle{width:82px;height:82px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:48px;box-shadow:0 4px 12px rgba(30,50,60,.16)}
-  .night .bubble .circle,.night .cloth .tile{background:#e9eee9}
+  .bubble .circle{width:82px;height:82px;border-radius:50%;background:#fffdf9;display:grid;place-items:center;font-size:48px;box-shadow:0 4px 12px rgba(80,55,35,.18)}
+  .night .bubble .circle,.night .cloth .tile{background:#efe5d6}
   .bubble .cap{font-size:14px;font-weight:800;text-align:center;line-height:1.2;margin-top:5px;max-width:100%;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .bubble.done .circle{opacity:.5;filter:grayscale(.5)}
   .kw{font-size:24px;font-weight:900;margin-top:6px;line-height:1.05}
-  .anl{color:#c22f20}.dark .anl{color:#ffb3a6}body.night .week .anl{color:#ff9d90}
+  .anl{color:#8f2c17}.dark .anl{color:#f5b7a3}body.night .week .anl{color:#f0a48d}
   .wear{background:var(--tray);border-radius:18px;padding:8px 10px 10px;flex:none;min-width:0}
   .wear .lbl{font-size:14px;font-weight:800;margin:0 2px 6px}
   .clothes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
   .cloth{flex:none;display:flex;flex-direction:column;align-items:center;cursor:pointer}
-  .cloth .tile{width:48px;height:48px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:31px}
+  .cloth .tile{width:48px;height:48px;border-radius:14px;background:#fffdf9;display:grid;place-items:center;font-size:31px}
   .cloth span{font-size:13px;font-weight:700;margin-top:4px;text-align:center;line-height:1.1;-webkit-hyphens:manual;hyphens:manual}
   .todayrow::-webkit-scrollbar,.clothes::-webkit-scrollbar,.scroll::-webkit-scrollbar{display:none}
 
@@ -287,7 +287,7 @@
   .kstage{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;min-height:0}
   .kpic{background:var(--soft);border-radius:28px;width:112px;height:112px;font-size:74px;display:grid;place-items:center}
   .kword{font-size:42px;font-weight:900;letter-spacing:2px;line-height:1}
-  .gap{display:inline-block;width:.62em;height:.9em;border:3px dashed #d63c2c;border-radius:10px;vertical-align:-.08em;margin-right:4px}
+  .gap{display:inline-block;width:.62em;height:.9em;border:3px dashed var(--terra);border-radius:10px;vertical-align:-.08em;margin-right:4px}
   .kopts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
   .kopt{border:0;background:var(--card);box-shadow:inset 0 0 0 3px var(--line),0 4px 0 var(--line);border-radius:22px;min-width:88px;height:80px;padding:0 16px;font-size:40px;font-weight:900}
   .kopt:active{transform:translateY(3px);box-shadow:inset 0 0 0 3px var(--line)}
@@ -317,8 +317,8 @@
   .rstep.on::after{content:"✓";position:absolute;right:8px;top:4px;color:var(--leaf);font:900 20px/1 Nunito,sans-serif}
   .hrow{display:flex;align-items:center;gap:14px;min-height:92px}
   .heart{width:100px;height:90px;flex:none}
-  .heart .hb{fill:var(--soft)}.heart .ho{fill:none;stroke:#d64a3c;stroke-width:4;stroke-linejoin:round}
-  .heart .hf{fill:#e8604f;transition:transform .25s ease-out}
+  .heart .hb{fill:var(--soft)}.heart .ho{fill:none;stroke:var(--terra);stroke-width:4;stroke-linejoin:round}
+  .heart .hf{fill:#c4573b;transition:transform .25s ease-out}
   .rdone{font-size:22px;font-weight:900;color:var(--leaf)}.rdone:empty{display:none}
 
   /* ---------- Listen-Seiten: Aufgaben, Einkaufen, Ausflug ---------- */
@@ -365,7 +365,7 @@
   #cookFrame{width:100%;height:100%;border:0;border-radius:var(--r);background:var(--card);box-shadow:var(--shadow);display:block}
 
   /* ---------- Dialoge ---------- */
-  .overlay{position:fixed;inset:0;background:rgba(20,28,24,.5);display:grid;place-items:center;padding:20px;z-index:10}
+  .overlay{position:fixed;inset:0;background:rgba(42,30,22,.5);display:grid;place-items:center;padding:20px;z-index:10}
   .dialog{background:var(--card);border-radius:28px;padding:24px;width:min(500px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
   .dialog h3{font-size:24px;font-weight:900;letter-spacing:-.2px}
   .dialog p{color:var(--muted);margin:4px 0 12px;font-size:16px;line-height:1.4}
@@ -466,7 +466,7 @@
     .strip .sb{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
     .strip .se{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .sev{display:flex;align-items:center;gap:9px;min-width:0;font-size:15px;font-weight:800;line-height:1.15;-webkit-hyphens:manual;hyphens:manual}
-    .sev .emo{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:25px;flex:none}.night .sev .emo{background:#e9eee9}
+    .sev .emo{width:42px;height:42px;border-radius:50%;background:#fffdf9;display:grid;place-items:center;font-size:25px;flex:none}.night .sev .emo{background:#efe5d6}
     .sev b{display:block;font-weight:900}.sev>span:last-child{min-width:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
     .adult .card{flex:none!important}.scroll,.tdlist,.scroll.all{overflow:visible}
     .page{padding:4px 12px calc(var(--tab) + 20px)}
@@ -476,7 +476,7 @@
     #vKid{padding:4px 12px calc(var(--tab) + 20px);height:auto}
     .kgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}
     .kweek{order:1}.ktask{order:2;min-height:440px}
-    .hello{font-size:24px}#vKid .scene .house{width:104px;right:18px}#vKid .hero.two .house{display:none}#vKid .many{gap:4px}#vKid .many .bubble{width:104px}#vKid .many .circle{width:84px;height:84px;font-size:50px}#vKid .many .kw{font-size:20px}
+    .hello{font-size:24px}#vKid .scene .house{width:116px;height:85px;right:18px}#vKid .hero.two .house{display:none}#vKid .many{gap:4px}#vKid .many .bubble{width:104px}#vKid .many .circle{width:84px;height:84px;font-size:50px}#vKid .many .kw{font-size:20px}
     .todayrow{padding-top:10px}
     .hero .wear{margin-top:12px}#vKid .hero .wear{margin-top:16px}
     #vKid .cloth,.cloth{min-width:0;flex:1 0 56px}.cloth span{font-size:12px}
@@ -810,7 +810,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.0";
+const VERSION = "3.1";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -1069,11 +1069,10 @@ function renderScene() {
   const sky = [dark ? "dark" : Math.abs(m - up) <= 45 ? "dawn" : Math.abs(m - down) <= 45 ? "dusk" : "", grey ? "grey" : "", snow ? "snow" : ""];
   if (grey && !dark) sky[0] = "";
   const p = Math.min(1, Math.max(0, (m - up) / (down - up))), sun = !dark && !(rain || snow || code === 3);
-  const arc = sun ? `<div class="orb" style="left:calc((100% - 44px) * ${p.toFixed(3)});top:${((1 - Math.sin(p * Math.PI)) * 6).toFixed(1)}px"></div>` : dark && !grey ? '<div class="moon"></div>' : "";
+  const arc = sun ? `<div class="orb" style="left:calc((100% - 46px) * ${p.toFixed(3)});top:${((1 - Math.sin(p * Math.PI)) * 6).toFixed(1)}px"></div>` : dark && !grey ? '<div class="moon"></div>' : "";
   const fall = rain || snow ? `<div class="fall ${snow ? "flocken" : "regen"}"></div>` : "";
-  const win = dark || m > down - 40 ? "#ffd977" : "#cfe6ee";
-  const html = `<svg class="hill" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="h1" d="M0 22C18 4 34 6 52 16S86 22 100 8V40H0z"/><path class="h2" d="M0 32C22 20 40 30 60 27S88 16 100 22V40H0z"/></svg>`
-    + `<svg class="house" viewBox="0 0 128 104"><path d="M100 104V84" stroke="#7a5b45" stroke-width="6"/><circle cx="100" cy="68" r="22" fill="#4f8a5b"/><path d="M58 20V8h9v20z" fill="#8a5a4a"/><path d="M14 50h62v54H14z" fill="#fbf4e4"/><path d="M4 54 45 16l41 38" fill="none" stroke="#c4574a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M45 26 18 51h54z" fill="#fbf4e4"/><rect x="23" y="62" width="17" height="17" rx="3" fill="${win}"/><path d="M50 104V72a8 8 0 0 1 16 0v32z" fill="#3f6b4a"/><circle cx="45" cy="44" r="6" fill="${win}"/></svg>` + fall;
+  const licht = dark || m > down - 40 ? " licht" : "";
+  const html = `<div class="hill"></div><div class="house${licht}"></div>` + fall;
   document.querySelectorAll(".hero").forEach((h) => {
     h.classList.remove("dark", "dawn", "dusk", "grey", "snow"); h.classList.add(...sky.filter(Boolean));
     [[".scene", html], [".arc", arc]].forEach(([q, x]) => { const s = h.querySelector(q); if (s && s.dataset.k !== x) { s.innerHTML = x; s.dataset.k = x; } });
