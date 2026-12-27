@@ -1,6 +1,6 @@
 // Offline-Start: erst Netz (immer neueste Version), sonst der letzte Stand vom Gerät.
 // Nur Dateien dieser App. Supabase, Wetter und Römers Küche laufen unverändert am Service Worker vorbei.
-const CACHE = "familie-v2";
+const CACHE = "familie-v3";
 const DATEIEN = ["./", "index.html", "lib/supabase.js", "lib/ical.js", "lib/nunito.woff2", "manifest.webmanifest", "favicon.svg", "icons/apple-touch-icon.png", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {

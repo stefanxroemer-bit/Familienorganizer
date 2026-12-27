@@ -45,8 +45,12 @@ Zum Ausprobieren ohne Konto: `#demo`.
 | Termin auf der Wand antippen | Details mit Titel, Zeit und Ort |
 | Aufgabe mit Emoji beginnen (`🎾 Schläger bespannen`) | Eigenes Symbol in den Todos |
 
-**Bedienung:** Aufgabe nach links wischen = löschen (mit Rückgängig). Neu laden: Einstellungen → „App aktualisieren".
+**Bedienung:** Plus in der Übersicht trägt Aufgabe oder Einkauf ein. Aufgabe antippen = Datum, Person und Wiederholung ändern, nach links wischen = löschen. Abhaken, Anlegen und Löschen lassen sich rückgängig machen. Am Handy stehen Kochen, Ausflug und Einstellungen unter „Mehr". Neu laden: Einstellungen → „App aktualisieren".
 
 ## Update
 
-Geänderte Dateien im Repo ersetzen → nach ca. 1 Minute live. Ändern sich Dateien in `lib/`, in `sw.js` den Namen `familie-v2` hochzählen. Geräte laden nachts um 3 Uhr neu.
+Geänderte Dateien im Repo ersetzen → nach ca. 1 Minute live. Ändern sich Dateien in `lib/`, in `sw.js` den Namen `familie-v3` hochzählen. Geräte laden nachts um 3 Uhr neu.
+
+## Tests
+
+`node tests/app.test.mjs` prüft Anlegen, Abhaken, Rückgängig, Abgleich (nachgebauter Server), Direktlinks, Kontrast und Tippflächen in drei Größen, `node tests/offline.test.mjs` den Offline-Start und den Umstieg von der alten Version. Beide brauchen Playwright (`npm i playwright`), alle Daten darin sind erfunden.
