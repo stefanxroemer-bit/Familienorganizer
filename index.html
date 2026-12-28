@@ -800,6 +800,12 @@
       </div>
     </section>
 
+    <section class="set hidden" id="setKueche">
+      <h4>Römers Küche</h4>
+      <p>Die Koch-App auf dem Handy kann dieselbe Einkaufsliste zeigen. Code kopieren, dann in Römers Küche unter „Einkauf“ auf „Mit der Familienliste verbinden“ tippen.</p>
+      <div class="row"><button type="button" class="btn" id="kuecheCode">Code für Römers Küche kopieren</button></div>
+    </section>
+
     <section class="set">
       <h4>Dieses Gerät</h4>
       <div class="row" style="margin-top:0">
@@ -816,7 +822,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.1";
+const VERSION = "3.2";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -1632,31 +1638,41 @@ $("dlgDet").addEventListener("click", (ev) => { if (ev.target.id === "dlgDet") s
    Warteschlange gelegt. Ohne Netz (Tablet im Laden) wird später
    automatisch abgeglichen.
    ========================================================= */
-// Gänge im Laden, in typischer Reihenfolge. Erster Treffer gewinnt.
-const AISLES = [
-  ["Obst & Gemüse", "🥦", /apfel|äpfel|banane|birne|traube|erdbeer|beere|orange|mandarin|clementin|zitrone|limette|kiwi|mango|ananas|melone|pfirsich|obst|salat|gurke|tomate|paprika|zucchini|aubergine|karotte|möhre|zwiebel|knoblauch|kartoffel|brokkoli|blumenkohl|spinat|lauch|porree|pilz|champignon|kräuter|petersilie|basilikum|schnittlauch|ingwer|avocado|radieschen|kohl|sellerie|kürbis|gemüse|schalotte|rettich|koriander|\bdill|minze|thymian|rosmarin|salbei|oregano|majoran|sprossen|chili|rucola|zitronengras|galgant/],
-  ["Brot & Backwaren", "🥖", /brot|brötchen|toast|baguette|croissant|brezel|laugen|kuchen|wrap|tortilla/],
-  ["Kühlregal", "🧀", /milch|joghurt|quark|sahne|schmand|butter|käse|mozzarella|feta|parmesan|eier\b|\bei\b|wurst|schinken|salami|aufschnitt|tofu|hummus|pudding|kefir|skyr|pecorino|parmigiano|gouda|mascarpone|ricotta|gorgonzola|halloumi|eigelb|eiweiß|\bmiso|kimchi|crème/],
-  ["Fleisch & Fisch", "🥩", /fleisch|hack|hähnchen|huhn|pute|rind|schwein|steak|schnitzel|lachs|fisch|thunfisch|garnele|würstchen|speck|kalb|lamm|pancetta|guanciale|sardelle|rippe|short rib|kasseler/],
-  ["Vorrat", "🍝", /nudel|pasta|spaghetti|reis|mehl|zucker|salz|pfeffer|öl\b|essig|senf|ketchup|mayo|brühe|gewürz|dose|konserve|bohnen|linsen|kichererbsen|tomatenmark|passierte|soße|sauce|hefe|backpulver|honig|marmelade|nutella|haferflocken|müsli|cornflakes|nüsse|walnuss|kapern|olive|natron|vanill|rosinen|mandel|kümmel|muskat|lorbeer|nelke|zimt|kardamom|sternanis|piment|kurkuma|curry|sumach|sesam|tahini|panko|grieß|semola|balsamico|tabasco|mirin|nori|wakame|kombu|bonito|gochu|shiitake|maronen|lasagne|tagliatelle|penne|gnocchi|löffelbiskuit|dattel|kokosraspel|couscous|bulgur|polenta|masala|\bmasa\b|pul biber|pelati|teigbl/],
-  ["Süßes & Snacks", "🍪", /schoko|keks|chips|gummi|süß|riegel|bonbon|knabber|popcorn|\beis\b|eiscreme/],
-  ["Getränke", "🧃", /wasser|saft|schorle|limo|cola|bier|wein|sekt|kaffee|\btee\b|kakao|sprudel|espresso|cognac|\brum\b|likör|marsala|\bsake\b/],
-  ["Tiefkühl", "🧊", /tiefkühl|\btk\b|pizza|pommes|erbsen|fischstäbchen/],
-  ["Drogerie & Haushalt", "🧴", /toilettenpapier|klopapier|küchenrolle|taschentü|zahnpasta|zahnbürste|shampoo|duschgel|seife|deo|creme|windel|feuchttücher|waschmittel|spülmittel|spülmaschine|tabs|müllbeutel|schwamm|putz|reiniger|batterie|folie|backpapier/],
-  ["Sonstiges", "🛍️", null],
+// Gänge im Supermarkt, in Laufrichtung vom Eingang bis zur Kasse. Dieser Block steht wortgleich in Römers Küche und im Familienorganizer.
+const GAENGE = [["Obst & Gemüse", "🥦"], ["Brot & Backwaren", "🍞"], ["Fleisch & Fisch", "🥩"], ["Kühlregal", "🧀"], ["Nudeln, Reis & Hülsenfrüchte", "🍝"], ["Konserven, Soßen & Öl", "🍅"], ["Gewürze & Backen", "🥣"],
+  ["Asia & International", "🏮"], ["Kaffee, Tee & Frühstück", "☕"], ["Süßes & Snacks", "🍪"], ["Getränke", "🧃"], ["Tiefkühl", "🧊"], ["Drogerie & Haushalt", "🧴"], ["Sonstiges", "🛒"]];
+// Erster Treffer gewinnt: erst eindeutige Wörter und Wortenden (Apfelsaft ist Getränk, Tomatenmark ist Konserve), dann die Sorten
+const GANG_REGELN = [
+  [3, /^kimchi/],
+  [5, /^wildfond/],
+  [12, /toilettenpapier|klopapier|küchenrolle|küchenpapier|taschent[uü]|zahn(pasta|bürste|creme)|shampoo|dusch|seife|\bdeo|sonnencreme|handcreme|windel|feuchttücher|wasch(mittel|pulver)|weichspüler|spül(mittel|maschine|i\b)|\btabs\b|geschirr|müllbeutel|müllsäcke|schwamm|schwämme|putz|reiniger|batterie|alufolie|frischhaltefolie|backpapier|butterbrotpapier|gefrierbeutel|servietten|kerzen|pflaster|katzen(futter|streu)|hundefutter/],
+  [11, /^tk\b|tiefkühl|fischstäbchen|pommes|eiscreme|speiseeis|\beis\b|eisbecher|eiswürfel|^erbsen|(^|[^r])pizza$/],
+  [0, /^(zitronen|limetten)(saft|schale|gras)|^kaffirlimetten|^bio-?zitrone/],
+  [7, /kokosmilch|kokoscreme|soja(sauce|soße)|(fisch|austern|hoisin|teriyaki|sriracha)-?\s?(sauce|soße)|sriracha|\bmirin|\bsake\b|\bnori|wakame|kombu|bonito|dashi|gochu|\bmiso|currypaste|nam prik|tamarinde|chili crisp|sesamöl|reisessig|reis(band)?nudel|(mie|ramen|udon|soba|glas).{0,14}nudel|reispapier|panko|shiitake, getr|^getrocknete shiitake|bambus|masa harina|\bmasa\b|tortilla|wraps?\b|chipotle|achiote|ancho|tahini|sumach|pul biber|paprikamark|garam|currypulver|palmzucker|japanische mayo|couscous|bulgur|taco/],
+  [5, /mark$|passata|pelati|passierte|dose$|(^|[^a-zäöü])(apfel|rot|weiß)?wein-?essig|essig$|balsamico|öl$|(brühe|fond)$|ketchup|mayo|senf$|kapern|oliven$|cornichon|(gewürz|essig)gurke|(sauce|soße|suppe)$|sardelle|thunfisch|öl zum |\bmais\b|kidney|kichererbse|(schwarze|weiße|baked) bohnen|sauerkraut|rotkohl im glas|preiselbeer|johannisbeergelee|pesto|konserve|(brühe|fond) |tabasco|kondensmilch|apfelmus|ravioli/],
+  [8, /kaffee(?!likör)|espresso|(^|[^s])tee$|teebeutel|haferflocken/],
+  [9, /salzstangen|reiswaffel|butterkeks/],
+  [6, /mehl$|^mehl|weizenmehl|semola|grieß|zucker$|zucker |rohrzucker|puderzucker|sirup|\bsalz|salz$|pfeffer|gewürz|natron|backpulver|hefe$|stärke$|vanill|kakaopulver|backkakao|zimt|muskat|kümmel|lorbeer|nelken|wacholder|piment|kardamom|sternanis|kurkuma|paprikapulver|(chili|chilis)( |$).*(getr|gemahl)|flocken$.*|sesam|senfkörner|kokosraspel|rosinen|datteln|mandeln|walnuss|walnüsse|haselnüsse|pinienkerne|paniermehl|semmelbrösel|löffelbiskuit|gelatine|zartbitter|kuvertüre|dunkle schokolade|vollmilchschokolade \(drops|pulver$|marone|brühwürfel|oregano|majoran|curry\b/],
+  [8, /\bkakao\b|müsli|cornflakes|honig|marmelade|konfitüre|nutella|nuss-?nougat|erdnuss(butter|mus)|rübenkraut/],
+  [10, /wasser$|(saft|schorle|limo|limonade|nektar|eistee)$|cola|\bbier|bier$|wein$|\bsekt|prosecco|aperol|cognac|\brum\b|likör|marsala|sprudel|smoothie/],
+  [4, /milchreis/],
+  [3, /pudding$/],
+  [9, /chips$|kekse?$|riegel|schokolade|schoko|gummi|bonbon|knabber|popcorn|salzstangen|erdnüsse|cracker|lebkuchen|printen/],
+  [3, /(joghurt|quark|milch|käse|pudding|sahne|butter)$|milch|joghurt|quark|skyr|kefir|sahne|schmand|crème|creme fra|butter|mozzarella|feta|peynir|parm[ie]|pecorino|gouda|kaşar|emmentaler|mascarpone|ricotta|gorgonzola|halloumi|\beier\b|\bei\b|^eier|eigelb|eiweiß|tofu|hummus|kimchi|frischkäse|teigbl|blätterteig|pizzateig|aufschnitt|aufstrich|margarine|(frische|frisch).*(gnocchi|pasta)|gnocchi/],
+  [2, /fleisch|hack$|hack |hähnchen|huhn|hühn|pute|\brind|rinder|schwein|steak|schnitzel|lachs|fisch|forelle|garnele|shrimp|würstchen|wurst|mettend|salami|schinken|prosciutto|speck|bacon|kalb|lamm|pancetta|guanciale|salsiccia|rippe|short rib|kasseler|filet|schmalz$|gulasch|roulade|bratwürste/],
+  [4, /nudel|pasta|spaghetti|penne|tagliatelle|orecchiette|fusilli|makkaroni|lasagne|spätzle|reis$|reis vom vortag|\breis\b|linsen|polenta|kartoffelpüree|knödel|quinoa/],
+  [1, /brot|brötchen|toast|baguette|croissant|brezel|laugen|kuchen|ciabatta|fladen|bagel|zwieback/],
+  [0, /apfel|äpfel|banane|birne|traube|beere|orange|mandarine|clementine|zitrone|limette|kiwi|mango|ananas|melone|pfirsich|pflaume|kirsche|obst|salat|gurke|tomate|paprika|zucchini|aubergine|karotte|möhre|zwiebel|schalotte|knoblauch|kartoffel|brokkoli|blumenkohl|spinat|lauch|porree|pilz|champignon|shiitake|kräuter|petersilie|basilikum|schnittlauch|ingwer|galgant|avocado|radieschen|rettich|kohl|sellerie|kürbis|gemüse|koriander|dill|minze|thymian|rosmarin|salbei|sprossen|chili|rucola|zuckerschote|fenchel|spargel|bohnen|rote bete/],
 ];
-// Zusammengesetzte Wörter: das letzte Wort entscheidet (Apfelsaft ist Getränk, nicht Obst)
-const AISLE_HEAD = [[/^(wasch|spül|zahn|toiletten|müll)/, "Drogerie & Haushalt"], [/^(zitronen|limetten)saft/, "Obst & Gemüse"], [/^wacholder|gewürzgurke|cornichon|passata|(brühe|fond|stärke|paste|pulver|flocken|gelee|paniermehl)$/, "Vorrat"], [/schmalz$/, "Kühlregal"], [/^(tk|tiefkühl)/, "Tiefkühl"], [/(saft|schorle|limo|limonade|tee)$/, "Getränke"], [/kokosmilch|(marmelade|konfitüre|mark|soße|sauce|mus|essig|öl|bohnen|suppe)$/, "Vorrat"],
-  [/(joghurt|quark|milch|käse|pudding)$/, "Kühlregal"], [/(chips|kekse?|riegel|schokolade|(^|[^r])eis)$/, "Süßes & Snacks"], [/(brot|brötchen|kuchen)$/, "Brot & Backwaren"]];
-const baseName = (n) => String(n).replace(EMOJI_START, "").trim();
-function aisleOf(name) {
-  const full = plainName(name).toLowerCase();
-  if (/getrocknet|gemahlen|\(dose/.test(full)) return AISLES.findIndex(([n]) => n === "Vorrat");
-  const low = full.replace(/\(.*$/, "").replace(/,.*$/, "").replace(/([^-])\s+oder .*$/, "$1").trim() || full, h = AISLE_HEAD.find(([re]) => re.test(low));
-  if (h) return AISLES.findIndex(([n]) => n === h[1]);
-  const i = AISLES.findIndex(([, , re]) => re && re.test(low));
-  return i < 0 ? AISLES.length - 1 : i;
+function gangVon(name) {
+  const voll = String(name).toLowerCase().trim(), kurz = voll.replace(/\(.*$/, "").replace(/,.*$/, "").replace(/([^-])\s+oder .*$/, "$1").trim() || voll;
+  if (/\btk\b/.test(voll) && !/oder tk/.test(voll)) return 11;
+  if (/getrocknet|gemahlen/.test(voll) && /minze|thymian|chili|basilikum|petersilie|dill|rosmarin|salbei|ingwer|knoblauch|koriander/.test(kurz)) return 6;
+  const r = GANG_REGELN.find(([, re]) => re.test(kurz));
+  return r ? r[0] : GAENGE.length - 1;
 }
+const baseName = (n) => String(n).replace(EMOJI_START, "").trim();
+const aisleOf = (name) => gangVon(plainName(name));
 
 // Schnelltasten: was auf diesem Gerät oft dazukommt, sonst Klassiker
 const QUICK_DEFAULT = ["Milch", "Brot", "Eier", "Butter", "Bananen", "Äpfel", "Käse", "Joghurt", "Nudeln", "Gurke", "Kaffee", "Toilettenpapier"];
@@ -1822,7 +1838,7 @@ function renderFocus() {
   const groups = new Map();
   open.forEach((i) => { const a = aisleOf(i.name); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(i); });
   let h = [...groups.keys()].sort((x, y) => x - y).map((a) =>
-    `<div class="aisle"><span class="emo">${bild(AISLES[a][1])}</span>${AISLES[a][0]}</div>${groups.get(a).map(itemHtml).join("")}`).join("");
+    `<div class="aisle"><span class="emo">${bild(GAENGE[a][1])}</span>${GAENGE[a][0]}</div>${groups.get(a).map(itemHtml).join("")}`).join("");
   if (!open.length) h = `<div class="empty" style="font-size:19px;padding:20px 2px">${total ? "Alles im Wagen." : "Die Liste ist leer. Oben eintippen oder eine Schnelltaste antippen."}</div>`;
   if (done.length) h += `<div class="aisle">Im Wagen</div>${done.map(itemHtml).join("")}`;
   $("sfList").innerHTML = h;
@@ -2301,6 +2317,7 @@ $("outCal").onclick = async () => {
 window.addEventListener("message", (e) => {
   if (e.origin !== new URL(COOK_URL).origin) return;
   const d = e.data || {};
+  if (d.type === "familie:zeige" && d.bereich === "einkaufen") { setMode("shop"); return; }
   if (d.type === "familie:einkauf" && Array.isArray(d.items)) {
     const r = addNames(d.items.map(String).slice(0, 60)), n = addCount(r);
     const dup = r.dup.length ? `${r.dup.length} ${r.dup.length > 1 ? "standen" : "stand"} schon drauf` : "";
@@ -2613,6 +2630,7 @@ $("sqlCopy").onclick = async () => {
 function openSettings(k = "") {
   $("setPlace").value = store.get(LS.place) || (store.get(LS.loc) && store.get(LS.loc) !== DEFAULT_LOC ? store.get(LS.loc) : "Düsseldorf"); $("placeHits").innerHTML = "";
   $("setDemoTime").value = store.get(LS.demoTime) || ""; $("setLevel").value = String(level());
+  show("setKueche", !DEMO && !!store.get(LS.key));
   $("ver").textContent = `Version ${VERSION}${DEMO ? ", Demo" : ""}`;
   const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(store.get(LS.url) || ""); $("sqlOpen").href = `https://supabase.com/dashboard/project/${ref ? ref[1] : "_"}/sql/new`;
   calEdit = ""; calMsg = null; renderCalRows(); show("dlgSettings"); if (k) editCal(k);
@@ -2652,6 +2670,11 @@ $("btnLogout").onclick = async () => {
   dropSession(); [LS.cache, LS.todosCache, LS.queue, LS.cal, LS.out].forEach(store.del); location.reload();
 };
 $("btnDemo").onclick = startDemo;
+// Adresse und öffentlicher Schlüssel, kein Passwort: anmelden muss man sich in Römers Küche trotzdem
+$("kuecheCode").onclick = async () => {
+  const code = `${normUrl(store.get(LS.url))} ${(store.get(LS.key) || "").trim()}`;
+  try { await navigator.clipboard.writeText(code); toast("Code kopiert"); } catch (e) { prompt("Code zum Kopieren", code); }
+};
 $("btnRefresh").onclick = () => { busyBtn($("btnRefresh"), "Aktualisiert …"); setTimeout(() => location.reload(), 150); };
 // Dialoge: Esc schließt, Vorlesehilfen erkennen sie
 document.querySelectorAll(".dialog").forEach((d) => { d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); const h = d.querySelector("h3"); if (h) { h.id = h.id || "h-" + d.parentElement.id; d.setAttribute("aria-labelledby", h.id); } });
