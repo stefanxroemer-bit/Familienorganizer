@@ -19,6 +19,7 @@ Zum Ausprobieren ohne Konto: `#demo`.
 | Wetter | Open-Meteo, Standard Düsseldorf |
 | Ausflug | Konkrete Termine für 14 Tage aus Stadt-Kultur-Familie, Kindaling und Musenkuss. Eine GitHub Action (`.github/workflows/ausflug.yml`, `ausflug/sammeln.ts`) sammelt sie nachts in den Zweig `daten`. Dazu Links, sortiert nach Wetter |
 | Kochen | Römers Küche (ab v5.0) schickt ausgewählte Zutaten auf die Einkaufsliste. Ab v6.3 zeigt sie auf dem Handy dieselbe Liste (Tabelle `shopping_items`): Einstellungen → „Code für Römers Küche kopieren", in Römers Küche unter Einkauf einfügen und anmelden |
+| Einkauf | Kacheln mit Bild: Tabelle `ARTIKEL` ordnet Namen ein Bild zu (Bögen 18 bis 21 in `BOEGEN`), `KATALOG` liefert Vorschläge, `mitMenge` macht aus „2 Milch" „Milch (2)" |
 | Gänge | Block `GAENGE` bis `gangVon` steht wortgleich in Römers Küche. Änderungen immer in beiden Apps |
 
 ## Keine Geheimnisse im Code

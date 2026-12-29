@@ -11,7 +11,8 @@ const ROOT = process.env.APP || join(dirname(fileURLToPath(import.meta.url)), ".
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/json", ".sql": "text/plain" };
 const server = createServer(async (q, r) => {
   const p = new URL(q.url, "http://x").pathname;
-  try { const f = await readFile(join(ROOT, p === "/" ? "index.html" : p)); r.writeHead(200, { "content-type": TYPES[extname(p)] || "text/html" }); r.end(f); } catch { r.writeHead(404); r.end(); }
+  try { let f = await readFile(join(ROOT, p === "/" ? "index.html" : p)); if (p === "/") f = String(f).replace(/<\/script>(?![\s\S]*<\/script>)/, "window.T = (x) => eval(x);</script>"); // Tests kommen so an die Funktionen der App
+  r.writeHead(200, { "content-type": TYPES[extname(p)] || "text/html" }); r.end(f); } catch { r.writeHead(404); r.end(); }
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -97,7 +98,28 @@ test("Abhaken lässt sich überall rückgängig machen", async () => {
   await go(p, "einkaufen"); await p.locator("#sfList .item", { hasText: "Brot" }).tap(); await p.waitForTimeout(400);
   ok(await p.locator("#toast").isVisible(), "kein Hinweis"); await p.tap("#toastBtn"); await p.waitForTimeout(400);
   eq(await p.locator("#sfList .item", { hasText: "Brot" }).getAttribute("aria-pressed"), "false");
-  await p.tap("#sfDone"); await p.tap("#toastBtn"); await p.waitForTimeout(100); ok((await p.innerText("#sfList")).includes("Haferflocken"), "Erledigte weg");
+  await p.tap("#sfDone"); await p.tap("#toastBtn"); await p.waitForTimeout(100); ok((await p.innerText("#sfList")).replace(/\u00AD/g, "").includes("Haferflocken"), "Erledigte weg");
+});
+test("Einkauf: Mengen, Gänge und Bilder", async () => {
+  const p = await open(HANDY, { hash: "einkaufen" }), v = (l) => p.evaluate((l) => l.map(T("mitMenge")), l), gang = (l) => p.evaluate((l) => l.map(T("(n) => GAENGE[aisleOf(n)][0]")), l);
+  eq(await v(["2 Milch", "500 g hack", "1,5 l Milch", "Eier 10 Stück", "3x Joghurt", "Tomaten 500g", "Milch 3,5 %", "7 Up", "Mehl (500 g)", "Butter", "2 Gläser Pesto", "2 Lauch"]),
+    ["Milch (2)", "Hack (500 g)", "Milch (1,5 l)", "Eier (10 Stück)", "Joghurt (3)", "Tomaten (500 g)", "Milch 3,5 %", "7 Up", "Mehl (500 g)", "Butter", "Pesto (2 Gläser)", "Lauch (2)"]);
+  eq((await p.evaluate(() => T("GAENGE").map((g) => g[0]))).slice(0, 4), ["Obst & Gemüse", "Fleisch & Fisch", "Brot & Backwaren", "Kühlregal"]);
+  eq(await gang(["Salami", "Schinken", "Wiener Würstchen", "Speck", "Käse"]), Array(5).fill("Kühlregal")); eq(await gang(["Bratwurst", "Hackfleisch", "Lachs", "Hähnchenbrust"]), Array(4).fill("Fleisch & Fisch")); eq(await gang(["Brot", "Toast"]), Array(2).fill("Brot & Backwaren"));
+  eq(await p.evaluate(() => T("ARTIKEL.map((a) => a[1]).filter((k) => k && !BILDER.has(k))")), [], "Bild fehlt");
+  await p.fill("#sfInput", "1,5 l Milch, Senf"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
+  eq(await p.evaluate(() => T("items").filter((i) => !i.done).map((i) => i.name)), ["Milch (1,5 l)", "Brot", "Bananen", "Äpfel", "Senf"], "Menge ersetzt, nicht doppelt"); eq(p.errs, []);
+});
+test("Einkauf: Vorschläge beim Tippen", async () => {
+  const p = await open(HANDY, { hash: "einkaufen" }); await p.fill("#sfInput", "Senf, 3 but"); await p.waitForTimeout(50);
+  eq((await p.locator("[data-vor]").first().getAttribute("data-vor")), "Butter"); await p.locator("[data-vor]").first().tap(); await p.waitForTimeout(100);
+  eq(await p.inputValue("#sfInput"), "Senf,"); ok(await p.evaluate(() => T("items").some((i) => i.name === "Butter (3)")), "Menge fehlt"); ok(await p.evaluate(() => document.activeElement.id === "sfInput"), "Tastatur geht zu");
+  await p.fill("#sfInput", "xyzq"); eq(await p.locator("[data-vor]").count(), 0); await p.keyboard.press("Enter"); ok((await p.innerText("#sfList")).includes("Sonstiges"), "Unbekanntes"); eq(await p.locator("#sfList .item .abc").count(), 1, "Buchstabe");
+  ok(await p.locator("#sfChips [data-add]").count() > 5, "oft gekauft"); eq(p.errs, []);
+});
+test("Rezept lässt eine vorhandene Menge stehen", async () => {
+  const p = await open(HANDY, { hash: "einkaufen" }); const r = await p.evaluate(() => { const r = T("addNames")(["Milch (200 ml)"]); return [r.dup, T("items").find((i) => /^Milch/.test(i.name)).name]; }); eq(r, [["Milch"], "Milch (2)"]);
+  const u = await p.evaluate(() => { T("undoAdd")(T("addNames")(["Milch (5)"], true))(); const m = T("items").find((i) => /^Milch/.test(i.name)); return [m.name, m.done]; }); eq(u, ["Milch (2)", false], "Rückgängig");
 });
 test("Doppelt getippt zählt nur einmal", async () => {
   const p = await open(HANDY, { hash: "todos", reduced: "no-preference" }); await p.evaluate(() => { const b = [...document.querySelectorAll("#tdList .trow")].find((x) => /Müll/.test(x.textContent)).querySelector("[data-tchk]"); b.click(); b.click(); });

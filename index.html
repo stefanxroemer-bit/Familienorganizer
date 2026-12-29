@@ -339,16 +339,26 @@
   .sf-right{display:flex;align-items:center;gap:10px}
   .prog{height:10px;background:var(--soft);border-radius:8px;overflow:hidden;margin:8px 0 14px}
   .prog i{display:block;height:100%;width:0;background:var(--leaf);border-radius:8px;transition:width .3s}
-  .chips{display:flex;gap:8px;margin:10px -18px 0;padding:0 18px;overflow-x:auto;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}.chip{flex:none}
-  .aisle{font-size:16px;font-weight:900;color:var(--muted);margin:20px 0 2px;display:flex;gap:8px;align-items:center}
-  .aisle .emo{font-size:20px}
-  .item{width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;display:flex;align-items:center;gap:14px;font-size:22px;font-weight:700;padding:12px 4px;min-height:62px;user-select:none;-webkit-user-select:none}
-  .item>span:last-child{overflow-wrap:anywhere}
-  .box{width:34px;height:34px;border-radius:11px;box-shadow:inset 0 0 0 2.5px var(--muted);flex:none;display:grid;place-items:center;color:var(--onleaf)}
-  .box .i{width:20px;height:20px;stroke-width:3}
-  .item.done{color:var(--muted);text-decoration:line-through}
-  .item.done .box{background:var(--leaf);box-shadow:none}
+  /* Einkauf als Kacheln: Bild, Name, Menge */
+  .kach,.chips.tippt{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px}
+  .item,.vor{position:relative;border:0;background:var(--soft);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 5px;min-width:0;text-align:center;font-weight:800;line-height:1.15;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .item{min-height:122px;font-size:16px}
+  .item .ic,.vor .ic{background:none;width:58px;height:58px;font-size:46px}.vor .ic{width:46px;height:46px;font-size:36px}
+  .item .n,.vor .n{max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .mg{font-size:14px;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
+  .abc{font-size:28px;font-weight:900;color:var(--muted)}.night :is(.item,.vor) .abc{color:#65594e}
+  .aisle{font-size:16px;font-weight:900;color:var(--muted);margin:16px 0 7px}
+  .gaenge{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 10px;align-items:stretch}.gang{display:flex;flex-direction:column;min-width:0}.gang .kach{flex:1}
+  .gang .aisle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gang.s1 .aisle span{display:none}
+  .s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}
+  .s1 .kach{grid-template-columns:minmax(0,1fr)}.s2 .kach{grid-template-columns:repeat(2,minmax(0,1fr))}.s3 .kach{grid-template-columns:repeat(3,minmax(0,1fr))}.s4 .kach{grid-template-columns:repeat(4,minmax(0,1fr))}.s5 .kach{grid-template-columns:repeat(5,minmax(0,1fr))}.s6 .kach{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .item .box{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:var(--leaf);color:var(--onleaf);display:none;place-items:center}
+  .item.done .box{display:grid}.box .i{width:17px;height:17px;stroke-width:3.2}
+  .item.done{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--muted)}.item.done .n{text-decoration:line-through}.item.done .ic{opacity:.5}
+  .chips{display:flex;gap:8px;margin:10px -18px 0;padding:2px 18px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+  .chips.tippt{overflow:visible}
+  .vor{flex:0 0 88px;min-height:92px;font-size:14px;background:none;box-shadow:inset 0 0 0 1.5px var(--line)}.vor .n{-webkit-line-clamp:2}
+  .vor.da{opacity:.5}
   .sf-done{width:100%;margin-top:20px;padding:16px}
   #outDays{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:4px -18px 0;padding:3px 18px}
   #outDays::-webkit-scrollbar{display:none}#outDays>*{flex:none;padding:8px 13px}
@@ -476,6 +486,8 @@
     .sev b{display:block;font-weight:900}.sev>span:last-child{min-width:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
     .adult .card{flex:none!important}.scroll,.tdlist,.scroll.all{overflow:visible}
     .page{padding:4px 12px calc(var(--tab) + 20px)}
+    .kach,.chips.tippt{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.item{min-height:98px;padding:7px 5px;gap:2px;font-size:15px}.item .ic{width:52px;height:52px;font-size:42px}
+    .gaenge{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}:is(.s4,.s5,.s6){grid-column:span 3}:is(.s4,.s5,.s6) .kach{grid-template-columns:repeat(3,minmax(0,1fr))}
     #vCook{padding:0 8px calc(var(--tab) + 8px)}
     body.m-cook header{padding:env(safe-area-inset-top) 0 8px}body.m-cook .hright{display:none}
     .plusdlg{width:100%}
@@ -628,7 +640,7 @@
     <div class="cardhead"><h2>Einkaufen</h2><div class="sf-right"><span class="netinfo"></span><span class="sfcount" id="sfCount"></span></div></div>
     <div class="prog"><i id="sfProg"></i></div>
     <form class="add" id="sfAdd" autocomplete="off">
-      <input id="sfInput" placeholder="Was fehlt?" aria-label="Artikel hinzufügen" enterkeyhint="done" maxlength="120">
+      <input id="sfInput" placeholder="Was fehlt? z. B. 2 Milch" aria-label="Artikel hinzufügen" enterkeyhint="done" maxlength="120">
       <button type="submit" aria-label="Hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
     </form>
     <div class="chips" id="sfChips"></div>
@@ -822,7 +834,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.2";
+const VERSION = "3.3";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -912,6 +924,11 @@ const BOEGEN = [
   "🐴 🐮 🐷 🐐 🐓 🐶 🐱 🐰 🐭 🦆 🐾 🦔",
   "🐒 🐻 🐯 🐘 🦒 🦓 🦊 🐸 🐧 🐟 🐳 🐙",
   "🦕 🐉 🦖 🦄 🐬 🐝 🐞 🐛 🪱 🪰 🌅 🌲",
+  // ab hier nur für die Einkaufsliste, Schlüssel sind Wörter (siehe ARTIKEL)
+  "kartoffel zwiebel knoblauch paprika salat avocado zucchini orange ingwer kräuter lauch heidelbeere",
+  "butter eier joghurt sahne frischkäse mozzarella schinken salami hähnchen hack lachs wurst",
+  "reis mehl zucker salz öl dose mark linsen honig marmelade flocken asianudeln",
+  "wasser tee schokolade chips pommes fischstäbchen klopapier küchenrolle waschmittel schwamm müllbeutel windel",
 ];
 const GLEICH = { "🗓": "📅", "🏠": "🏡", "🏘": "🏡", "🧾": "📄", "🏦": "🏛", "🥖": "🍞", "🤝": "💼", "✨": "⭐", "🛍": "🛒", "🐠": "🐟", "🎓": "📚", "🎤": "🎵", "🛞": "🚗", "⛽": "🚗", "🥵": "☀" }; // teilen sich ein Bild
 const BILDER = new Map();
@@ -1638,8 +1655,8 @@ $("dlgDet").addEventListener("click", (ev) => { if (ev.target.id === "dlgDet") s
    Warteschlange gelegt. Ohne Netz (Tablet im Laden) wird später
    automatisch abgeglichen.
    ========================================================= */
-// Gänge im Supermarkt, in Laufrichtung vom Eingang bis zur Kasse. Dieser Block steht wortgleich in Römers Küche und im Familienorganizer.
-const GAENGE = [["Obst & Gemüse", "🥦"], ["Brot & Backwaren", "🍞"], ["Fleisch & Fisch", "🥩"], ["Kühlregal", "🧀"], ["Nudeln, Reis & Hülsenfrüchte", "🍝"], ["Konserven, Soßen & Öl", "🍅"], ["Gewürze & Backen", "🥣"],
+// Gänge im Supermarkt (Aldi Süd), in Laufrichtung vom Eingang bis zur Kasse. Dieser Block steht wortgleich in Römers Küche und im Familienorganizer.
+const GAENGE = [["Obst & Gemüse", "🥦"], ["Fleisch & Fisch", "🥩"], ["Brot & Backwaren", "🍞"], ["Kühlregal", "🧀"], ["Nudeln, Reis & Hülsenfrüchte", "🍝"], ["Konserven, Soßen & Öl", "🍅"], ["Gewürze & Backen", "🥣"],
   ["Asia & International", "🏮"], ["Kaffee, Tee & Frühstück", "☕"], ["Süßes & Snacks", "🍪"], ["Getränke", "🧃"], ["Tiefkühl", "🧊"], ["Drogerie & Haushalt", "🧴"], ["Sonstiges", "🛒"]];
 // Erster Treffer gewinnt: erst eindeutige Wörter und Wortenden (Apfelsaft ist Getränk, Tomatenmark ist Konserve), dann die Sorten
 const GANG_REGELN = [
@@ -1658,10 +1675,13 @@ const GANG_REGELN = [
   [4, /milchreis/],
   [3, /pudding$/],
   [9, /chips$|kekse?$|riegel|schokolade|schoko|gummi|bonbon|knabber|popcorn|salzstangen|erdnüsse|cracker|lebkuchen|printen/],
+  // Aldi Süd: Wurst und Aufschnitt liegen im Kühlregal beim Käse, Bratwurst beim Fleisch
+  [1, /bratw[uü]rst|salsiccia|mettend/],
+  [3, /würstchen|wurst|wiener|salami|schinken|prosciutto|mortadella|chorizo|speck\b|bacon|pancetta|guanciale/],
   [3, /(joghurt|quark|milch|käse|pudding|sahne|butter)$|milch|joghurt|quark|skyr|kefir|sahne|schmand|crème|creme fra|butter|mozzarella|feta|peynir|parm[ie]|pecorino|gouda|kaşar|emmentaler|mascarpone|ricotta|gorgonzola|halloumi|\beier\b|\bei\b|^eier|eigelb|eiweiß|tofu|hummus|kimchi|frischkäse|teigbl|blätterteig|pizzateig|aufschnitt|aufstrich|margarine|(frische|frisch).*(gnocchi|pasta)|gnocchi/],
-  [2, /fleisch|hack$|hack |hähnchen|huhn|hühn|pute|\brind|rinder|schwein|steak|schnitzel|lachs|fisch|forelle|garnele|shrimp|würstchen|wurst|mettend|salami|schinken|prosciutto|speck|bacon|kalb|lamm|pancetta|guanciale|salsiccia|rippe|short rib|kasseler|filet|schmalz$|gulasch|roulade|bratwürste/],
+  [1, /fleisch|hack$|hack |hähnchen|huhn|hühn|pute|\brind|rinder|schwein|steak|schnitzel|lachs|fisch|forelle|garnele|shrimp|kalb|lamm|rippe|short rib|kasseler|filet|schmalz$|gulasch|roulade/],
   [4, /nudel|pasta|spaghetti|penne|tagliatelle|orecchiette|fusilli|makkaroni|lasagne|spätzle|reis$|reis vom vortag|\breis\b|linsen|polenta|kartoffelpüree|knödel|quinoa/],
-  [1, /brot|brötchen|toast|baguette|croissant|brezel|laugen|kuchen|ciabatta|fladen|bagel|zwieback/],
+  [2, /brot|brötchen|toast|baguette|croissant|brezel|laugen|kuchen|ciabatta|fladen|bagel|zwieback/],
   [0, /apfel|äpfel|banane|birne|traube|beere|orange|mandarine|clementine|zitrone|limette|kiwi|mango|ananas|melone|pfirsich|pflaume|kirsche|obst|salat|gurke|tomate|paprika|zucchini|aubergine|karotte|möhre|zwiebel|schalotte|knoblauch|kartoffel|brokkoli|blumenkohl|spinat|lauch|porree|pilz|champignon|shiitake|kräuter|petersilie|basilikum|schnittlauch|ingwer|galgant|avocado|radieschen|rettich|kohl|sellerie|kürbis|gemüse|koriander|dill|minze|thymian|rosmarin|salbei|sprossen|chili|rucola|zuckerschote|fenchel|spargel|bohnen|rote bete/],
 ];
 function gangVon(name) {
@@ -1673,6 +1693,45 @@ function gangVon(name) {
 }
 const baseName = (n) => String(n).replace(EMOJI_START, "").trim();
 const aisleOf = (name) => gangVon(plainName(name));
+
+// Bild je Artikel, erster Treffer gewinnt. Ohne Treffer zeigt die Kachel den Anfangsbuchstaben
+const ARTIKEL = [
+  [/toilettenpapier|klopapier|feuchttücher/, "klopapier"], [/küchenrolle|küchenpapier|taschent[uü]|serviette/, "küchenrolle"], [/müllbeutel|müllsäcke/, "müllbeutel"], [/windel/, "windel"], [/zahn(bürste|pasta|creme)/, "🪥"],
+  [/schwamm|schwämme|spül(mittel|i\b)/, "schwamm"], [/wasch(mittel|pulver)|weichspüler|reiniger|putzmittel/, "waschmittel"], [/shampoo|dusch|seife|creme$|\bdeo/, "🧴"], [/batterie/, "🔋"],
+  [/backpapier|folie|papier/, ""], [/eiswürfel/, "🧊"], [/speiseeis|eiscreme|\beis\b/, "🍦"], [/pommes/, "pommes"], [/fischstäbchen/, "fischstäbchen"], [/pizza$/, "🍕"],
+  [/(saft|schorle|nektar|limo|limonade|eistee|smoothie|cola)$/, "🧃"], [/wein$|sekt|prosecco|aperol/, "🍷"], [/bier$|\bbier/, "🍻"], [/wasser$|sprudel/, "wasser"],
+  [/tomatenmark|mark$/, "mark"], [/dose$|passata|pelati|passierte|gehackte tomaten|geschälte tomaten|konserve|ravioli/, "dose"], [/(sauce|soße|suppe|brühe|fond|essig|senf|ketchup|mayo|pesto)$|balsamico/, ""], [/öl$/, "öl"],
+  [/knoblauchpulver|zwiebelpulver|paprikapulver|gewürz/, "salz"], [/chips$/, "chips"], [/frischkäse|quark|schmand|mascarpone|ricotta|hummus|skyr|crème|creme fra/, "frischkäse"], [/mozzarella|burrata/, "mozzarella"],
+  [/joghurt|pudding/, "joghurt"], [/sahne/, "sahne"], [/erdnuss(butter|mus)|nutella|nuss-?nougat/, "🥜"], [/butterkeks|keks|cookie/, "🍪"], [/butter$|margarine/, "butter"], [/buttermilch|milch$|^milch|kefir/, "🥛"],
+  [/\bei(er|gelb)?\b|^eier/, "eier"], [/käse$|käse |parmesan|gouda|feta|pecorino|emmentaler|halloumi|cheddar/, "🧀"], [/salami|chorizo/, "salami"], [/schinken|aufschnitt|prosciutto|mortadella|speck\b|bacon/, "schinken"], [/wurst|würst|wiener|salsiccia|mettend/, "wurst"],
+  [/hack$|hackfleisch|\bhack\b/, "hack"], [/hähnchen|huhn|hühn|pute/, "hähnchen"], [/lachs/, "lachs"], [/fisch|forelle/, "🐟"], [/fleisch|steak|schnitzel|\brind|rinder|schwein|kalb|lamm|gulasch|roulade|filet/, "🥩"],
+  [/(mie|ramen|udon|soba|glas|reis|reisband).{0,14}nudel/, "asianudeln"], [/nudel|pasta$|spaghetti|penne|tagliatelle|fusilli|makkaroni|lasagne/, "🍝"], [/reis$|\breis\b/, "reis"], [/linsen|kichererbse|kidney/, "linsen"],
+  [/mehl$|^mehl|grieß|semola/, "mehl"], [/zucker$/, "zucker"], [/salz$|pfeffer$/, "salz"], [/honig/, "honig"], [/marmelade|konfitüre/, "marmelade"], [/flocken$|müsli|cornflakes/, "flocken"], [/kaffee|espresso/, "☕"], [/(^|[^s])tee$|teebeutel/, "tee"],
+  [/schokolade|schoko/, "schokolade"], [/bonbon|gummi|lutscher/, "🍭"], [/erdnüsse|nüsse|mandeln/, "🥜"], [/croissant/, "🥐"], [/kuchen/, "🍰"], [/brot|brötchen|toast|baguette|ciabatta/, "🍞"],
+  [/süßkartoffel|kartoffel(n)?$/, "kartoffel"], [/knoblauch/, "knoblauch"], [/zwiebel|schalotte/, "zwiebel"], [/paprika/, "paprika"], [/avocado/, "avocado"], [/zucchini/, "zucchini"], [/ingwer/, "ingwer"], [/lauch$|porree/, "lauch"],
+  [/salat$|rucola/, "salat"], [/petersilie|basilikum|koriander|schnittlauch|kräuter|minze|thymian|rosmarin|dill|salbei|spinat/, "kräuter"], [/heidelbeere|blaubeere/, "heidelbeere"], [/orange|mandarine|clementine/, "orange"],
+  [/apfel$|^äpfel|^apfel$/, "🍎"], [/banane/, "🍌"], [/birne/, "🍐"], [/melone/, "🍉"], [/traube/, "🍇"], [/zitrone|limette/, "🍋"], [/erdbeere/, "🍓"], [/tomate/, "🍅"], [/karotte|möhre/, "🥕"], [/gurke/, "🥒"], [/brokkoli/, "🥦"], [/pilz|champignon/, "🍄"], [/blumen/, "🌷"],
+];
+const artikelBild = (name) => {
+  const m = String(name).match(EMOJI_START); if (m) return bild(m[0].trim().split(/\s+/)[0]);
+  const n = plainName(name).toLowerCase(), r = ARTIKEL.find(([re]) => re.test(n));
+  return r && r[1] ? bild(r[1]) : `<b class="abc">${esc((baseName(name)[0] || "?").toUpperCase())}</b>`;
+};
+// Vorschläge beim Tippen, dazu kommt alles, was hier schon einmal auf der Liste war
+const KATALOG = ("Ananas,Äpfel,Apfelsaft,Aufschnitt,Auberginen,Avocado,Backpapier,Backpulver,Baguette,Bananen,Basilikum,Batterien,Bier,Birnen,Blumenkohl,Bratwurst,Brokkoli,Brot,Brötchen,Butter,Buttermilch,Champignons,Chips,Clementinen,Cola,Cornflakes,Croissants,"
+  + "Duschgel,Eier,Eis,Eisbergsalat,Erdbeeren,Erdnussbutter,Essig,Feldsalat,Feta,Feuchttücher,Fischstäbchen,Frischkäse,Geschirrspültabs,Gouda,Grieß,Gurke,Hackfleisch,Haferflocken,Haferdrink,Hähnchenbrust,Hefe,Heidelbeeren,Himbeeren,Honig,Hummus,Ingwer,Joghurt,"
+  + "Kaffee,Kartoffeln,Käse,Kekse,Ketchup,Kichererbsen,Kiwi,Knoblauch,Kokosmilch,Küchenrolle,Lachs,Lauch,Lauchzwiebeln,Limetten,Linsen,Mais,Mandeln,Marmelade,Mayonnaise,Mehl,Milch,Mineralwasser,Möhren,Mozzarella,Müllbeutel,Müsli,Naturjoghurt,Nudeln,Nutella,"
+  + "Olivenöl,Orangen,Orangensaft,Paprika,Parmesan,Passierte Tomaten,Petersilie,Pfeffer,Pizza,Pommes,Putzmittel,Quark,Radieschen,Räucherlachs,Reis,Rinderhack,Rotwein,Rucola,Sahne,Salami,Salat,Salz,Schinken,Schmand,Schnittlauch,Schokolade,Seife,Sekt,Senf,Shampoo,"
+  + "Skyr,Sonnenblumenöl,Spaghetti,Speck,Spinat,Spülmittel,Süßkartoffeln,Taschentücher,Tee,Toast,Toilettenpapier,Tomaten,Tomatenmark,Trauben,Waschmittel,Weintrauben,Weißwein,Wiener Würstchen,Windeln,Wurst,Zahnbürste,Zahnpasta,Zitronen,Zucchini,Zucker,Zwiebeln").split(",");
+// "2 Milch", "500 g Hack" oder "Eier 10 Stück": Menge kommt wie bei Römers Küche in Klammern hinter den Namen
+const EINHEIT = "(?:x|g|kg|ml|cl|l|liter|stück|stk|pack|packung(?:en)?|päckchen|pck|dosen?|flaschen?|becher|bund|kasten|kästen|kiste|tüten?|rollen?|glas|gläser|netz|beutel|tafeln?|scheiben?)";
+const MENGE_VOR = new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(${EINHEIT}(?=\\.?\\s))?\\.?\\s+(\\p{L}.*)$`, "iu"), MENGE_NACH = new RegExp(`^(.*\\p{L}.*?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(${EINHEIT})\\.?$`, "iu");
+function mitMenge(v) {
+  const t = String(v).trim(); if (/\)$/.test(t) || /^7 ?up\b/i.test(t)) return t;
+  let m = t.match(MENGE_VOR), n, z, e; if (m) [, z, e, n] = m; else if ((m = t.match(MENGE_NACH))) [, n, z, e] = m; else return t;
+  return `${n[0].toUpperCase()}${n.slice(1)} (${z}${e && !/^x$/i.test(e) ? " " + e : ""})`;
+}
+const mengeVon = (n) => { const b = baseName(n), p = plainName(n); return b.length > p.length ? b.slice(p.length).trim().slice(1, -1) : ""; };
 
 // Schnelltasten: was auf diesem Gerät oft dazukommt, sonst Klassiker
 const QUICK_DEFAULT = ["Milch", "Brot", "Eier", "Butter", "Bananen", "Äpfel", "Käse", "Joghurt", "Nudeln", "Gurke", "Kaffee", "Toilettenpapier"];
@@ -1686,7 +1745,16 @@ function quickPicks() {
   const f = getJson(LS.freq, {});
   const open = new Set(items.filter((i) => !i.done).map((i) => plainName(i.name).toLowerCase()));
   const all = [...new Set([...Object.keys(f).sort((a, b) => f[b] - f[a]), ...QUICK_DEFAULT])];
-  return all.filter((n) => !open.has(n.toLowerCase())).slice(0, 8);
+  return all.filter((n) => !open.has(n.toLowerCase())).slice(0, 12);
+}
+// Getippt wird immer am letzten Artikel hinter dem Komma. Wortanfang zählt mehr als Wortmitte
+const letzter = () => { const v = $("sfInput").value, k = Math.max(0, ...[...v.matchAll(/,(?!\d)/g)].map((m) => m.index + 1)); return { davor: v.slice(0, k), roh: v.slice(k).trim() }; };
+function vorschlaege(roh) {
+  const q = plainName(mitMenge(roh)).toLowerCase(); if (!q || /^\d+$/.test(q)) return [];
+  const f = getJson(LS.freq, {}), seen = new Set(), eigene = Object.keys(f).sort((a, b) => f[b] - f[a]);
+  const l = [...eigene, ...KATALOG].filter((n) => { const k = itemKey(n); if (seen.has(k)) return false; seen.add(k); return k.includes(q); });
+  const rang = (n) => { const k = itemKey(n); return k.startsWith(q) ? 0 : k.includes(" " + q) ? 1 : 2; };
+  return l.map((n, i) => [rang(n), i, n]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 6).map((x) => x[2]);
 }
 
 // ---------- Offline-Warteschlange ----------
@@ -1743,18 +1811,24 @@ const plainName = (n) => baseName(n).replace(/\s*\((ca\. ?)?[\d½¼¾⅓⅔⅛][
 const itemKey = (n) => plainName(n).toLowerCase().replace(/\s+/g, " ").trim();
 // Fügt Artikel hinzu. Doppelte werden nicht angelegt; schon gekaufte (abgehakte) kommen wieder auf die Liste.
 // Rückgabe: { added: [...], back: [...], dup: [...] } (Namen)
-function addNames(names) {
+// neueMenge: von Hand getippt ("3 Milch") ersetzt die Menge am offenen Artikel, Rezepte lassen sie stehen
+function addNames(names, neueMenge = false) {
   const t = Date.now(), res = { added: [], back: [], dup: [], ids: [], alt: [] }; // ids = neu angelegt, alt = vorher abgehakt (für Rückgängig)
   const open = new Set(items.filter((i) => !i.done).map((i) => itemKey(i.name)));
   const rows = [];
   names.map((n) => String(n).trim().slice(0, 120)).filter(Boolean).forEach((name, k) => {
     const key = itemKey(name);
     if (!key) return;
-    if (open.has(key)) { res.dup.push(baseName(name)); return; }
+    if (open.has(key)) {
+      const da = neueMenge && mengeVon(name) && items.find((i) => !i.done && itemKey(i.name) === key);
+      if (da && mengeVon(da.name) !== mengeVon(name)) { res.alt.push({ id: da.id, name: da.name, done: false, done_at: null }); res.back.push(baseName(name)); setItem(da.id, { name }); }
+      else res.dup.push(plainName(name));
+      return;
+    }
     open.add(key);
     const old = items.find((i) => i.done && itemKey(i.name) === key);
     if (old) {
-      res.alt.push({ id: old.id, name: old.name, done_at: old.done_at }); old.done = false; old.done_at = null; const set = { done: false, done_at: null };
+      res.alt.push({ id: old.id, name: old.name, done: true, done_at: old.done_at }); old.done = false; old.done_at = null; const set = { done: false, done_at: null };
       if (name !== plainName(name)) set.name = old.name = name; // neue Menge übernehmen
       res.back.push(baseName(old.name));
       commit({ op: "update", id: old.id, set });
@@ -1773,7 +1847,7 @@ const addCount = (r) => r.added.length + r.back.length;
 const undoAdd = (r) => () => {
   show("toast", false);
   if (r.ids.length) { items = items.filter((i) => !r.ids.includes(i.id)); commit({ op: "delete", ids: r.ids }); }
-  r.alt.forEach(({ id, name, done_at }) => setItem(id, { done: true, done_at, name }));
+  r.alt.forEach(({ id, name, done, done_at }) => setItem(id, { done, done_at, name }));
 };
 function addMsg(r) {
   const neu = [...r.added, ...r.back].join(", "), dup = r.dup.length ? `${r.dup.join(", ")} ${r.dup.length > 1 ? "stehen" : "steht"} schon drauf` : "";
@@ -1820,7 +1894,8 @@ window.addEventListener("pagehide", finishDelete);
 document.addEventListener("visibilitychange", () => { if (document.hidden) finishDelete(); });
 
 // ---------- Anzeige ----------
-const itemHtml = (i) => `<button type="button" class="item ${i.done ? "done" : ""}" data-id="${esc(i.id)}" aria-pressed="${i.done}"><span class="box">${i.done ? icon("ok") : ""}</span><span>${esc(i.name)}</span></button>`;
+const kachel = (n) => `<span class="ic">${artikelBild(n)}</span><span class="n">${soft(plainName(n))}</span>${mengeVon(n) ? `<span class="mg">${esc(mengeVon(n))}</span>` : ""}`;
+const itemHtml = (i) => `<button type="button" class="item ${i.done ? "done" : ""}" data-id="${esc(i.id)}" aria-pressed="${i.done}">${kachel(i.name)}<span class="box">${icon("ok")}</span></button>`;
 const byDoneAt = (a, b) => new Date(b.done_at) - new Date(a.done_at);
 let itReady = false, itHold = 0, itLater;
 // kurz stehen lassen, damit man den Haken sieht, bevor die Zeile umzieht
@@ -1837,25 +1912,40 @@ function renderFocus() {
   $("sfProg").style.width = total ? `${(done.length / total) * 100}%` : "0";
   const groups = new Map();
   open.forEach((i) => { const a = aisleOf(i.name); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(i); });
-  let h = [...groups.keys()].sort((x, y) => x - y).map((a) =>
-    `<div class="aisle"><span class="emo">${bild(GAENGE[a][1])}</span>${GAENGE[a][0]}</div>${groups.get(a).map(itemHtml).join("")}`).join("");
-  if (!open.length) h = `<div class="empty" style="font-size:19px;padding:20px 2px">${total ? "Alles im Wagen." : "Die Liste ist leer. Oben eintippen oder eine Schnelltaste antippen."}</div>`;
-  if (done.length) h += `<div class="aisle">Im Wagen</div>${done.map(itemHtml).join("")}`;
+  // Kleine Gänge teilen sich eine Reihe, die Laufrichtung bleibt. Schmale zeigen nur das erste Wort ("Nudeln")
+  let h = [...groups.keys()].sort((x, y) => x - y).map((a) => { const l = groups.get(a), [, kurz, rest] = GAENGE[a][0].match(/^([^ ,]+)(.*)$/);
+    return `<section class="gang s${Math.min(l.length, 6)}"><div class="aisle">${kurz}<span>${rest}</span></div><div class="kach">${l.map(itemHtml).join("")}</div></section>`; }).join("");
+  if (h) h = `<div class="gaenge">${h}</div>`;
+  if (!open.length) h = `<div class="empty" style="font-size:19px;padding:20px 2px">${total ? "Alles im Wagen." : "Die Liste ist leer. Oben eintippen oder eine Kachel antippen."}</div>`;
+  if (done.length) h += `<div class="aisle">Im Wagen</div><div class="kach">${done.map(itemHtml).join("")}</div>`;
   $("sfList").innerHTML = h;
-  $("sfChips").innerHTML = quickPicks().map((n) => `<button class="chip" data-add="${esc(n)}">${esc(n)}</button>`).join("");
+  renderVor();
   $("sfDone").classList.toggle("hidden", !done.length);
 }
 
+// Leeres Feld: oft gekauft (eine Reihe, wischbar). Beim Tippen: passende Vorschläge
+function renderVor() {
+  const { roh } = letzter(), el = $("sfChips"), l = roh ? vorschlaege(roh) : quickPicks(), offen = new Set(items.filter((i) => !i.done).map((i) => itemKey(i.name)));
+  el.classList.toggle("tippt", !!roh);
+  el.innerHTML = l.map((n) => `<button type="button" class="vor${offen.has(itemKey(n)) ? " da" : ""}" ${roh ? "data-vor" : "data-add"}="${esc(n)}">${kachel(n)}</button>`).join("");
+}
+$("sfInput").addEventListener("input", renderVor);
+$("sfChips").addEventListener("mousedown", (ev) => { if ($("sfChips").classList.contains("tippt")) ev.preventDefault(); }); // Tastatur bleibt offen
+
 // ---------- Bedienung (Wand und Fokusmodus) ----------
 document.addEventListener("click", (ev) => {
-  const it = ev.target.closest(".item[data-id]"); if (it) { if (it.classList.contains("hit")) return; if (!it.classList.contains("done")) { it.classList.add("done", "hit"); it.firstElementChild.innerHTML = icon("ok"); } toggleItem(it.dataset.id); return; }
+  const it = ev.target.closest(".item[data-id]"); if (it) { if (it.classList.contains("hit")) return; if (!it.classList.contains("done")) { it.classList.add("done", "hit"); } toggleItem(it.dataset.id); return; }
   if (ev.target.closest('[data-act="clear"]')) { clearDone(); return; }
+  const vor = ev.target.closest("[data-vor]"); if (vor) {
+    const { davor, roh } = letzter(), m = mengeVon(mitMenge(roh)), r = addNames([vor.dataset.vor + (m ? ` (${m})` : "")], true);
+    $("sfInput").value = davor; renderVor(); $("sfInput").focus(); if (r.dup.length) toast(addMsg(r)); return;
+  }
   const add = ev.target.closest("[data-add]"); if (add) { const r = addNames([add.dataset.add]); if (r.dup.length) toast(addMsg(r)); }
 });
-const splitNames = (v) => v.split(",").map((x) => x.trim()).filter(Boolean);
+const splitNames = (v) => v.split(/,(?!\d)/).map(mitMenge).filter(Boolean); // "1,5 l Milch" bleibt ganz
 // Einkaufen-Modus: Feld oben
 $("sfAdd").addEventListener("submit", (ev) => {
-  ev.preventDefault(); const r = addNames(splitNames($("sfInput").value)); $("sfInput").value = "";
+  ev.preventDefault(); const r = addNames(splitNames($("sfInput").value), true); $("sfInput").value = ""; renderVor();
   if (r.dup.length) toast(addMsg(r));
 });
 /* ---------- Plus: Aufgabe oder Einkauf, wächst am Tablet aus dem Knopf ---------- */
@@ -1883,7 +1973,7 @@ $("dlgPlus").addEventListener("click", (ev) => { if (ev.target.id === "dlgPlus")
 $("plusForm").addEventListener("submit", (ev) => {
   ev.preventDefault(); const v = $("plusInput").value.trim(); if (!v) return;
   if (plusKind === "aufgabe") addedTodo(addTodo(v, plusOpt.who(), plusOpt.due()));
-  else { const r = addNames(splitNames(v)); toast(addMsg(r), addCount(r) ? undoAdd(r) : null); }
+  else { const r = addNames(splitNames(v), true); toast(addMsg(r), addCount(r) ? undoAdd(r) : null); }
   closePlus();
 });
 function subscribeRealtime() {
@@ -2413,7 +2503,7 @@ function demoWeather() {
 }
 const demoItemsDefault = () => {
   const t = Date.now(), mk = (name, i, done = false) => ({ id: "d" + i, name, done, created_at: new Date(t - (10 - i) * 6e4).toISOString(), done_at: done ? new Date(t - i * 6e4).toISOString() : null });
-  return [mk("Milch", 1), mk("Brot", 2), mk("Bananen", 3), mk("Äpfel", 4), mk("Haferflocken", 5, true), mk("Kaffee", 6, true)];
+  return [mk("Milch (2)", 1), mk("Brot", 2), mk("Bananen", 3), mk("Äpfel", 4), mk("Haferflocken", 5, true), mk("Kaffee", 6, true)];
 };
 function demoLoadItems() {
   try { items = JSON.parse(store.get(LS.demoItems)) || demoItemsDefault(); } catch (e) { items = demoItemsDefault(); }
