@@ -1,6 +1,6 @@
 // Offline-Start: erst Netz (immer neueste Version), sonst der letzte Stand vom Gerät.
 // Nur Dateien dieser App. Supabase, Wetter und Römers Küche laufen unverändert am Service Worker vorbei.
-const CACHE = "familie-v3-3-1";
+const CACHE = "familie-v3-3-2";
 const DATEIEN = ["./", "index.html", "lib/supabase.js", "lib/ical.js", "lib/nunito.woff2", "manifest.webmanifest", "favicon.svg", "icons/apple-touch-icon.png", "icons/icon-192.png",
   ...["papier", "himmel", "huegel-tag", "huegel-abend", "huegel-schnee", "huegel-nacht", "haus-tag", "haus-licht", "sonne", "mond"].map((b) => `bilder/${b}.webp`),
   ...Array.from({ length: 21 }, (_, i) => `bilder/symbole-${String(i + 1).padStart(2, "0")}.webp`)];

@@ -126,7 +126,6 @@
   .skel{height:42px;border-radius:14px;background:var(--soft);margin:8px 0;animation:pulse 1s ease-in-out infinite alternate}
   .skel.k{width:82px;height:82px;border-radius:50%;margin:0;background:var(--tray)}
   @keyframes pulse{to{opacity:.45}}
-  @keyframes squash{45%{transform:scale(1.2,.76)}}
   @keyframes glow{0%,55%{background:var(--sunsoft)}}
   .whob:active .pdot,.whens button:active,.seg button:active,.chip:active,.sw button:active{transform:scale(1.05,.9)}
   .whob .pdot,.whens button,.seg button,.chip{transition:transform .15s}
@@ -170,9 +169,8 @@
   .tchk span{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 2.5px var(--muted);display:grid;place-items:center}
   .tchk .i{width:18px;height:18px;stroke-width:3}
   .trow.done .tchk span{background:var(--leaf);box-shadow:none}
-  .trow.hit .tchk span,.item.hit .box{animation:squash .22s ease-out}
   /* Haken sehen, dann weich ausblenden. Danach rücken die anderen nach (malen) */
-  .item.hit,.trow.hit{animation:weg .34s ease-in forwards;pointer-events:none}
+  .trow.hit{animation:weg .34s ease-in forwards;pointer-events:none}
   @keyframes weg{0%,45%{opacity:1}100%{opacity:0}}
   .trow.neu .tin{animation:glow 1.6s ease-out}
   .trow.done:not(.hit) .ic{filter:grayscale(1);opacity:.5}
@@ -349,7 +347,7 @@
   .item .ic,.vor .ic{background:none;width:58px;height:58px;font-size:46px}.vor .ic{width:46px;height:46px;font-size:36px}
   .item .n,.vor .n{max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .mg{font-size:14px;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
-  .abc{font-size:28px;font-weight:900;color:var(--muted)}.night :is(.item,.vor) .abc{color:#65594e}
+  .abc{font-size:28px;font-weight:900;color:var(--muted)}.night :is(.item,.vor) .ic{background:none}.night .item:not(.done){background:#4b4138}
   .aisle{font-size:16px;font-weight:900;color:var(--muted);margin:16px 0 7px}
   .gaenge{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 10px;align-items:stretch}.gang{display:flex;flex-direction:column;min-width:0}.gang .kach{flex:1}
   .gang .aisle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gang.s1 .aisle span{display:none}
@@ -357,7 +355,7 @@
   .s1 .kach{grid-template-columns:minmax(0,1fr)}.s2 .kach{grid-template-columns:repeat(2,minmax(0,1fr))}.s3 .kach{grid-template-columns:repeat(3,minmax(0,1fr))}.s4 .kach{grid-template-columns:repeat(4,minmax(0,1fr))}.s5 .kach{grid-template-columns:repeat(5,minmax(0,1fr))}.s6 .kach{grid-template-columns:repeat(6,minmax(0,1fr))}
   .item .box{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:var(--leaf);color:var(--onleaf);display:none;place-items:center}
   .item.done .box{display:grid}.box .i{width:17px;height:17px;stroke-width:3.2}
-  .item.done:not(.hit){background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--muted)}.item.done:not(.hit) .n{text-decoration:line-through}.item.done:not(.hit) .ic{opacity:.5}
+  .item.done{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--muted)}.item.done .n{text-decoration:line-through}.item.done .ic{opacity:.5}
   .chips{display:flex;gap:8px;margin:10px -18px 0;padding:2px 18px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
   .chips.tippt{overflow:visible}
   .vor{flex:0 0 88px;min-height:92px;font-size:14px;background:none;box-shadow:inset 0 0 0 1.5px var(--line)}.vor .n{-webkit-line-clamp:2}
@@ -489,8 +487,9 @@
     .sev b{display:block;font-weight:900}.sev>span:last-child{min-width:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
     .adult .card{flex:none!important}.scroll,.tdlist,.scroll.all{overflow:visible}
     .page{padding:4px 12px calc(var(--tab) + 20px)}
-    .kach,.chips.tippt{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.item{min-height:98px;padding:7px 5px;gap:2px;font-size:15px}.item .ic{width:52px;height:52px;font-size:42px}
-    .gaenge{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}:is(.s4,.s5,.s6){grid-column:span 3}:is(.s4,.s5,.s6) .kach{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #vShop{padding-left:6px;padding-right:6px}#vShop .card{padding:14px 10px}#vShop .chips{margin:8px -10px 0;padding:2px 10px;gap:6px}
+    .kach,#vShop .chips.tippt{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.item{min-height:104px;padding:4px 3px 6px;gap:0;font-size:15px;border-radius:15px}.item .ic{width:66px;height:62px;font-size:54px}.vor{padding:4px 3px 6px;gap:0;border-radius:15px;flex-basis:84px;min-height:84px}.vor .ic{width:50px;height:48px;font-size:42px}
+    .gaenge{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px}:is(.s4,.s5,.s6){grid-column:span 3}:is(.s4,.s5,.s6) .kach{grid-template-columns:repeat(3,minmax(0,1fr))}
     #vCook{padding:0 8px calc(var(--tab) + 8px)}
     body.m-cook header{padding:env(safe-area-inset-top) 0 8px}body.m-cook .hright{display:none}
     .plusdlg{width:100%}
@@ -837,7 +836,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.3.1";
+const VERSION = "3.3.2";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -1767,9 +1766,12 @@ const getQ = () => getJson(LS.queue, []);
 const setQ = (q) => store.set(LS.queue, JSON.stringify(q));
 const saveLocal = () => store.set(DEMO ? LS.demoItems : LS.cache, JSON.stringify(items));
 const isNetErr = (e) => !navigator.onLine || /fetch|network|load failed|timeout/i.test(String(e && (e.message || e)));
+let netSeit = 0, netT;
 function setNet() {
   const n = DEMO ? 0 : getQ().length, off = !navigator.onLine, weg = !DEMO && srv === "weg";
-  const txt = off ? (n ? `Offline, ${n} Änderung${n > 1 ? "en" : ""} gemerkt` : "Offline") : weg ? (n ? `Server antwortet nicht, ${n} Änderung${n > 1 ? "en" : ""} gemerkt` : "Server antwortet nicht") : n ? "Wird abgeglichen" : "";
+  const txt = off ? (n ? `Offline, ${n} Änderung${n > 1 ? "en" : ""} gemerkt` : "Offline") : weg ? (n ? `Server antwortet nicht, ${n} Änderung${n > 1 ? "en" : ""} gemerkt` : "Server antwortet nicht") : n && netSeit && Date.now() - netSeit > 3900 ? "Wird abgeglichen" : "";
+  // Der normale Abgleich dauert unter einer Sekunde und bleibt unsichtbar, sonst zuckt die Seite bei jedem Haken
+  if (!n) { netSeit = 0; clearTimeout(netT); } else if (!netSeit) { netSeit = Date.now(); clearTimeout(netT); netT = setTimeout(setNet, 4000); }
   document.querySelectorAll(".netinfo").forEach((el) => { el.textContent = txt; });
 }
 let flushing = false, rev = 0;
@@ -1864,9 +1866,7 @@ function toggleItem(id) {
   const done = !it.done, at = done ? clock().toISOString() : null, key = itemKey(it.name);
   // doppelte Einträge gleichen Namens mit abhaken
   const ids = items.filter((i) => i.done === it.done && itemKey(i.name) === key).map((i) => i.id);
-  if (done) itHold = Date.now() + HOLD();
-  ids.forEach((x) => setItem(x, { done, done_at: at }));
-  if (done) toast(`${baseName(it.name)} im Wagen`, () => { show("toast", false); itHold = 0; ids.forEach((x) => setItem(x, { done: false, done_at: null })); });
+  ids.forEach((x) => setItem(x, { done, done_at: at })); // kein Hinweis: die Kachel bleibt am Platz, nochmal tippen nimmt den Haken zurück
 }
 // Löschen wartet 6 Sekunden, damit "Rückgängig" möglich ist
 let pendingDel = null, toastTimer;
@@ -1894,7 +1894,8 @@ function undoDelete() {
   show("toast", false); saveLocal(); renderItems();
 }
 window.addEventListener("pagehide", finishDelete);
-document.addEventListener("visibilitychange", () => { if (document.hidden) finishDelete(); });
+let wegSeit = 0; // nach 10 Minuten Pause ebenfalls aufräumen
+document.addEventListener("visibilitychange", () => { if (document.hidden) { finishDelete(); wegSeit = Date.now(); } else if (wegSeit && Date.now() - wegSeit > 6e5) { platz.clear(); renderItems(); } });
 
 // ---------- Anzeige ----------
 /* Listen ändern statt neu bauen: Was gleich bleibt, bleibt als Element stehen (sonst flackern alle Bilder).
@@ -1938,28 +1939,28 @@ function malen(el, html, gleiten = "") {
 const kachel = (n) => `<span class="ic">${artikelBild(n)}</span><span class="n">${soft(plainName(n))}</span>${mengeVon(n) ? `<span class="mg">${esc(mengeVon(n))}</span>` : ""}`;
 const itemHtml = (i) => `<button type="button" class="item ${i.done ? "done" : ""}" data-id="${esc(i.id)}" aria-pressed="${i.done}">${kachel(i.name)}<span class="box">${icon("ok")}</span></button>`;
 const byDoneAt = (a, b) => new Date(b.done_at) - new Date(a.done_at);
-let itReady = false, itHold = 0, itLater;
+let itReady = false, platz = new Set(); // platz = was seit dem Öffnen der Liste offen war. Es bleibt abgehakt stehen, damit beim Einkaufen nichts verrutscht
 // kurz stehen lassen, damit man den Haken sieht, bevor die Zeile umzieht
 const HOLD = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 340);
 function renderItems() {
-  const w = itHold - Date.now(); clearTimeout(itLater);
-  if (w > 0) { itLater = setTimeout(renderItems, w + 5); return; }
   if (!itReady && !items.length) { $("sfList").innerHTML = srv === "weg" || srv === "offline" ? '<div class="empty">Die Liste erscheint, sobald der Server wieder da ist. Neues kannst du schon eintragen.</div>' : skel(5, "Einkaufsliste wird geladen"); return; }
   renderFocus();
 }
 function renderFocus() {
-  const open = uniqItems(items.filter((i) => !i.done)), done = uniqItems(items.filter((i) => i.done).sort(byDoneAt)), total = open.length + done.length;
+  const open = uniqItems(items.filter((i) => !i.done)); open.forEach((i) => platz.add(i.id));
+  const da = uniqItems(items.filter((i) => platz.has(i.id))), wagen = uniqItems([...da, ...items.filter((i) => i.done).sort(byDoneAt)]).slice(da.length);
+  const done = [...da.filter((i) => i.done), ...wagen], total = da.length + wagen.length;
   $("sfCount").textContent = total ? `${done.length} von ${total}` : "";
   $("sfProg").style.width = total ? `${(done.length / total) * 100}%` : "0";
   const groups = new Map();
-  open.forEach((i) => { const a = aisleOf(i.name); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(i); });
+  da.forEach((i) => { const a = aisleOf(i.name); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(i); });
   // Kleine Gänge teilen sich eine Reihe, die Laufrichtung bleibt. Schmale zeigen nur das erste Wort ("Nudeln")
   let h = [...groups.keys()].sort((x, y) => x - y).map((a) => { const l = groups.get(a), [, kurz, rest] = GAENGE[a][0].match(/^([^ ,]+)(.*)$/);
     return `<section data-gang="${a}" class="gang s${Math.min(l.length, 6)}"><div class="aisle">${kurz}<span>${rest}</span></div><div class="kach">${l.map(itemHtml).join("")}</div></section>`; }).join("");
   if (h) h = `<div class="gaenge">${h}</div>`;
-  if (!open.length) h = `<div class="empty" style="font-size:19px;padding:20px 2px">${total ? "Alles im Wagen." : "Die Liste ist leer. Oben eintippen oder eine Kachel antippen."}</div>`;
-  if (done.length) h += `<div class="aisle">Im Wagen</div><div class="kach">${done.map(itemHtml).join("")}</div>`;
-  malen($("sfList"), h, ".item,.aisle");
+  if (!da.length) h = `<div class="empty" style="font-size:19px;padding:20px 2px">${total ? "Alles im Wagen." : "Die Liste ist leer. Oben eintippen oder eine Kachel antippen."}</div>`;
+  if (wagen.length) h += `<div class="aisle">Im Wagen</div><div class="kach">${wagen.map(itemHtml).join("")}</div>`;
+  malen($("sfList"), h);
   renderVor();
   $("sfDone").classList.toggle("hidden", !done.length);
 }
@@ -1975,7 +1976,7 @@ $("sfChips").addEventListener("mousedown", (ev) => { if ($("sfChips").classList.
 
 // ---------- Bedienung (Wand und Fokusmodus) ----------
 document.addEventListener("click", (ev) => {
-  const it = ev.target.closest(".item[data-id]"); if (it) { if (it.classList.contains("hit")) return; if (!it.classList.contains("done")) { it.classList.add("done", "hit"); } toggleItem(it.dataset.id); return; }
+  const it = ev.target.closest(".item[data-id]"); if (it) { if (ev.timeStamp - (it._t || -1e4) < 350) return; it._t = ev.timeStamp; toggleItem(it.dataset.id); return; } // doppelt getippt zählt einmal
   if (ev.target.closest('[data-act="clear"]')) { clearDone(); return; }
   const vor = ev.target.closest("[data-vor]"); if (vor) {
     const { davor, roh } = letzter(), m = mengeVon(mitMenge(roh)), r = addNames([vor.dataset.vor + (m ? ` (${m})` : "")], true);
@@ -2243,7 +2244,7 @@ function setMode(m) {
   document.querySelectorAll(".modes button").forEach((b) => { const on = b.dataset.mode ? b.dataset.mode === m : m === "cook" || m === "out"; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   placePill();
   if (m === "cook" && !$("cookFrame").getAttribute("src")) $("cookFrame").src = COOK_URL;
-  if (m === "shop") renderFocus();
+  if (m === "shop") { platz.clear(); renderItems(); } // beim Öffnen aufräumen: Abgehaktes nach unten
   if (m === "todo") renderTodos();
   if (m === "out") openOut();
   if (!isWall()) store.set(LS.lastMode, m); // Handy: beim nächsten Öffnen im zuletzt genutzten Modus

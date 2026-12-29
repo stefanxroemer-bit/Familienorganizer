@@ -96,7 +96,7 @@ test("Abhaken lässt sich überall rückgängig machen", async () => {
   await p.locator("#tdList .trow", { hasText: "Müll" }).locator("[data-tchk]").tap(); await p.waitForTimeout(400); ok(/Sonntag|So/.test(await p.innerText("#toast")), "nächster Termin fehlt"); await p.tap("#toastBtn"); await p.waitForTimeout(400);
   eq(await p.evaluate(() => JSON.parse(localStorage.ft_demo_todos).find((x) => /Müll/.test(x.title)).due), "2026-12-27");
   await go(p, "einkaufen"); await p.locator("#sfList .item", { hasText: "Brot" }).tap(); await p.waitForTimeout(400);
-  ok(await p.locator("#toast").isVisible(), "kein Hinweis"); await p.tap("#toastBtn"); await p.waitForTimeout(400);
+  await p.locator("#sfList .item", { hasText: "Brot" }).tap(); await p.waitForTimeout(400);
   eq(await p.locator("#sfList .item", { hasText: "Brot" }).getAttribute("aria-pressed"), "false");
   await p.tap("#sfDone"); await p.tap("#toastBtn"); await p.waitForTimeout(100); ok((await p.innerText("#sfList")).replace(/\u00AD/g, "").includes("Haferflocken"), "Erledigte weg");
 });
@@ -124,12 +124,12 @@ test("Rezept lässt eine vorhandene Menge stehen", async () => {
 test("Abhaken baut die Liste nicht neu auf", async () => {
   const p = await open(HANDY, { hash: "einkaufen", reduced: "no-preference" });
   await p.evaluate(() => { document.querySelectorAll("#sfList :is(.item,.bi,.abc),#sfChips :is(.vor,.bi,.abc)").forEach((e) => { e.alt = 1; }); window.neu = 0; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) window.neu += [n, ...n.querySelectorAll("*")].filter((e) => e.matches(".bi,.abc") && !e.alt).length; }))).observe(document.querySelector("#vShop"), { childList: true, subtree: true }); });
-  const n = await p.locator("#sfList .item").count(), brot = p.locator("#sfList .item", { hasText: "Brot" }), lage = () => p.evaluate(() => [...document.querySelectorAll("#sfList .item")].every((e) => e.alt) + "/" + document.querySelectorAll("#sfList .item").length);
-  await brot.tap(); await p.waitForTimeout(900); eq(await brot.getAttribute("aria-pressed"), "true"); eq(await lage(), "true/" + n, "Kacheln ersetzt"); eq(await p.locator(".hit").count(), 0);
-  await p.tap("#toastBtn"); await p.waitForTimeout(500); eq(await brot.getAttribute("aria-pressed"), "false"); eq(await lage(), "true/" + n);
-  await p.locator("#sfList .item", { hasText: "Bananen" }).tap(); await p.waitForTimeout(60); await p.tap("#toastBtn"); await p.waitForTimeout(500); eq(await p.locator("#sfList .item", { hasText: "Bananen" }).getAttribute("class"), "item ", "sofort rückgängig");
-  await p.evaluate(() => { for (const i of [0, 1, 2]) document.querySelectorAll("#sfList .item:not(.done)")[0].click(); }); await p.waitForTimeout(900); eq(await lage(), "true/" + n, "schnell hintereinander"); eq(await p.locator("#sfList .aisle", { hasText: "Im Wagen" }).count(), 1);
+  const lage = () => p.evaluate(() => [...document.querySelectorAll("#sfList .item,#sfList .aisle,#sfChips .vor")].map((e) => { const r = e.getBoundingClientRect(); return [e.textContent, r.x, r.y, r.width, r.height].join(); })), vor = await lage(), brot = p.locator("#sfList .item", { hasText: "Brot" });
+  await brot.tap(); await p.waitForTimeout(500); eq(await brot.getAttribute("aria-pressed"), "true"); eq(await lage(), vor, "etwas verrutscht");
+  await p.evaluate(() => { const b = document.querySelector("#sfList .item"); b.click(); b.click(); }); eq(await p.locator("#sfList .item").first().getAttribute("aria-pressed"), "true", "Doppeltipp");
+  await brot.tap(); await p.waitForTimeout(100); eq(await brot.getAttribute("aria-pressed"), "false"); eq(await lage(), vor, "nach dem Zurücknehmen verrutscht"); await p.waitForTimeout(400); await brot.tap();
   eq(await p.evaluate(() => window.neu), 0, "Bilder neu angelegt"); eq(p.errs, []);
+  await go(p, "todos"); await go(p, "einkaufen"); ok(/Im Wagen[\s\S]*Brot/.test(await p.innerText("#sfList")), "beim Öffnen nicht aufgeräumt");
   await go(p, "todos"); await p.evaluate(() => document.querySelectorAll("#tdList .trow").forEach((e) => { e.alt = 1; })); await p.locator("#tdList .trow", { hasText: "Wäsche" }).locator("[data-tchk]").tap(); await p.waitForTimeout(900);
   ok(await p.evaluate(() => [...document.querySelectorAll("#tdList .trow")].every((e) => e.alt)), "Aufgaben ersetzt"); eq(p.errs, []);
 });
@@ -240,6 +240,13 @@ test("Abgleich mit dem Server: anlegen, abhaken, rückgängig, offline nachholen
   await p.reload().catch(() => {}); await p.context().setOffline(false); api.down = false; await p.goto(BASE + "#einkaufen"); await p.waitForTimeout(1200); eq(api.db.shopping_items.map((t) => t.name), ["Milch"], "nachgeholt"); ok((await p.innerText("#sfList")).includes("Milch"), "Anzeige");
   api.db.todos.push({ id: "k1", title: "Von Kiara", assignee: "kiara", due: null, repeat: "none", done: false, done_at: null, created_at: "2026-12-27T09:00:00Z" });
   await go(p, "todos"); await p.evaluate(() => dispatchEvent(new Event("online"))); await W(); ok((await p.innerText("#tdList")).includes("Von Kiara"), "fremde Aufgabe fehlt"); eq(p.errs, []);
+});
+test("Abhaken mit Konto: nichts bewegt sich, Hinweis nur wenn es hakt", async () => {
+  const api = fakeApi({ delay: 350 }); ["Milch", "Brot", "Gurke"].forEach((name, i) => api.db.shopping_items.push({ id: "x" + i, name, done: false, done_at: null, created_at: `2026-12-27T09:0${i}:00Z` }));
+  const p = await open(HANDY, { hash: "einkaufen", demo: false, ls: KONTO, api, at: null, wait: 2500, reduced: "no-preference" });
+  const r = await p.evaluate(() => new Promise((fertig) => { const l = () => [...document.querySelectorAll("#vShop h2,#sfAdd,#sfList .item,#sfList .aisle")].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width].join(); }).join("|"); const v = l(), t = performance.now(); let n = 0; document.querySelectorAll("#sfList .item")[1].click(); const g = () => { if (l() !== v) n++; if (performance.now() - t < 2500) requestAnimationFrame(g); else fertig(n); }; g(); }));
+  eq(r, 0, "Bilder mit Bewegung"); eq(api.db.shopping_items.filter((i) => i.done).length, 1);
+  api.handle = ((h) => async (q) => { await new Promise((x) => setTimeout(x, 6000)); return h(q); })(api.handle); await p.locator("#sfList .item").first().tap(); await p.waitForTimeout(1000); eq(await p.innerText("#vShop .netinfo"), ""); await p.waitForTimeout(3600); eq(await p.innerText("#vShop .netinfo"), "Wird abgeglichen");
 });
 test("Rückgängig wirkt auch, wenn inzwischen neu geladen wurde", async () => {
   const api = fakeApi(); api.db.todos.push({ id: "w1", title: "Blumen", assignee: "beide", due: "2026-12-27", repeat: "weekly", done: false, done_at: null, created_at: "2026-12-20T09:00:00Z" });
