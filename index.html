@@ -171,8 +171,11 @@
   .tchk .i{width:18px;height:18px;stroke-width:3}
   .trow.done .tchk span{background:var(--leaf);box-shadow:none}
   .trow.hit .tchk span,.item.hit .box{animation:squash .22s ease-out}
+  /* Haken sehen, dann weich ausblenden. Danach rücken die anderen nach (malen) */
+  .item.hit,.trow.hit{animation:weg .34s ease-in forwards;pointer-events:none}
+  @keyframes weg{0%,45%{opacity:1}100%{opacity:0}}
   .trow.neu .tin{animation:glow 1.6s ease-out}
-  .trow.done .ic{filter:grayscale(1);opacity:.5}
+  .trow.done:not(.hit) .ic{filter:grayscale(1);opacity:.5}
   .tmain{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
   .ttl{font-size:18px;font-weight:800;line-height:1.25}
   .trow.done .ttl{text-decoration:line-through;color:var(--muted)}
@@ -354,7 +357,7 @@
   .s1 .kach{grid-template-columns:minmax(0,1fr)}.s2 .kach{grid-template-columns:repeat(2,minmax(0,1fr))}.s3 .kach{grid-template-columns:repeat(3,minmax(0,1fr))}.s4 .kach{grid-template-columns:repeat(4,minmax(0,1fr))}.s5 .kach{grid-template-columns:repeat(5,minmax(0,1fr))}.s6 .kach{grid-template-columns:repeat(6,minmax(0,1fr))}
   .item .box{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:var(--leaf);color:var(--onleaf);display:none;place-items:center}
   .item.done .box{display:grid}.box .i{width:17px;height:17px;stroke-width:3.2}
-  .item.done{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--muted)}.item.done .n{text-decoration:line-through}.item.done .ic{opacity:.5}
+  .item.done:not(.hit){background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--muted)}.item.done:not(.hit) .n{text-decoration:line-through}.item.done:not(.hit) .ic{opacity:.5}
   .chips{display:flex;gap:8px;margin:10px -18px 0;padding:2px 18px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
   .chips.tippt{overflow:visible}
   .vor{flex:0 0 88px;min-height:92px;font-size:14px;background:none;box-shadow:inset 0 0 0 1.5px var(--line)}.vor .n{-webkit-line-clamp:2}
@@ -834,7 +837,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.3";
+const VERSION = "3.3.1";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -1743,7 +1746,7 @@ function bumpFreq(names) {
 }
 function quickPicks() {
   const f = getJson(LS.freq, {});
-  const open = new Set(items.filter((i) => !i.done).map((i) => plainName(i.name).toLowerCase()));
+  const open = new Set(items.map((i) => plainName(i.name).toLowerCase())); // auch Abgehaktes: die Reihe soll beim Einkaufen ruhig bleiben
   const all = [...new Set([...Object.keys(f).sort((a, b) => f[b] - f[a]), ...QUICK_DEFAULT])];
   return all.filter((n) => !open.has(n.toLowerCase())).slice(0, 12);
 }
@@ -1894,12 +1897,50 @@ window.addEventListener("pagehide", finishDelete);
 document.addEventListener("visibilitychange", () => { if (document.hidden) finishDelete(); });
 
 // ---------- Anzeige ----------
+/* Listen ändern statt neu bauen: Was gleich bleibt, bleibt als Element stehen (sonst flackern alle Bilder).
+   Zeilen und Kacheln werden an ihrer Kennung wiedererkannt, was verrutscht, gleitet an den neuen Platz. */
+const KENN = ["data-id", "data-tid", "data-gang", "data-add", "data-vor"];
+const kenn = (n) => { if (n.nodeType === 1) for (const a of KENN) if (n.hasAttribute(a)) return a + n.getAttribute(a); return ""; };
+function malen(el, html, gleiten = "") {
+  if (el._html === html && el.childNodes.length && !el.querySelector(".hit")) return;
+  const t = document.createElement("template"); t.innerHTML = html; el._html = html;
+  const alt = new Map(); el.querySelectorAll(KENN.map((a) => `[${a}]`).join()).forEach((n) => alt.set(kenn(n), n));
+  const ruhig = !gleiten || !el.animate || matchMedia("(prefers-reduced-motion: reduce)").matches || !el.offsetParent;
+  const vorher = new Map(); if (!ruhig) el.querySelectorAll(gleiten).forEach((n) => vorher.set(n, n.classList.contains("hit") ? null : n.getBoundingClientRect()));
+  const pflege = (o, n) => {
+    if (n.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; return; }
+    for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+    for (const a of n.attributes) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+    if (o.innerHTML !== n.innerHTML) kinder(o, n);
+  };
+  const kinder = (p, neu) => {
+    let cur = p.firstChild;
+    for (const n of neu.childNodes) {
+      const k = kenn(n); let o = k ? alt.get(k) : cur && !kenn(cur) && cur.nodeName === n.nodeName ? cur : null;
+      if (k) alt.delete(k);
+      if (o && o === cur) cur = cur.nextSibling; else { o = o || n.cloneNode(false); p.insertBefore(o, cur); }
+      pflege(o, n);
+    }
+    while (cur) { const x = cur.nextSibling; cur.remove(); cur = x; }
+  };
+  kinder(el, t.content);
+  if (ruhig || !vorher.size) return;
+  const H = innerHeight, da = (r) => r.bottom > 0 && r.top < H, los = [], l = [...el.querySelectorAll(gleiten)];
+  l.forEach((n) => { if (n._gl) { n._gl.cancel(); n._gl = null; } });
+  l.forEach((n) => { // erst alles messen, dann bewegen
+    const v = vorher.get(n), r = n.getBoundingClientRect(); if (!da(r) && !(v && da(v))) return;
+    const x = v ? v.left - r.left : 0, y = v ? v.top - r.top : 0;
+    if (!v) los.push([n, [{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }]]);
+    else if (Math.abs(x) > 1 || Math.abs(y) > 1) los.push([n, [{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }]]);
+  });
+  los.forEach(([n, k]) => { n._gl = n.animate(k, { duration: 260, easing: "cubic-bezier(.2,.7,.3,1)" }); });
+}
 const kachel = (n) => `<span class="ic">${artikelBild(n)}</span><span class="n">${soft(plainName(n))}</span>${mengeVon(n) ? `<span class="mg">${esc(mengeVon(n))}</span>` : ""}`;
 const itemHtml = (i) => `<button type="button" class="item ${i.done ? "done" : ""}" data-id="${esc(i.id)}" aria-pressed="${i.done}">${kachel(i.name)}<span class="box">${icon("ok")}</span></button>`;
 const byDoneAt = (a, b) => new Date(b.done_at) - new Date(a.done_at);
 let itReady = false, itHold = 0, itLater;
 // kurz stehen lassen, damit man den Haken sieht, bevor die Zeile umzieht
-const HOLD = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320);
+const HOLD = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 340);
 function renderItems() {
   const w = itHold - Date.now(); clearTimeout(itLater);
   if (w > 0) { itLater = setTimeout(renderItems, w + 5); return; }
@@ -1914,11 +1955,11 @@ function renderFocus() {
   open.forEach((i) => { const a = aisleOf(i.name); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(i); });
   // Kleine Gänge teilen sich eine Reihe, die Laufrichtung bleibt. Schmale zeigen nur das erste Wort ("Nudeln")
   let h = [...groups.keys()].sort((x, y) => x - y).map((a) => { const l = groups.get(a), [, kurz, rest] = GAENGE[a][0].match(/^([^ ,]+)(.*)$/);
-    return `<section class="gang s${Math.min(l.length, 6)}"><div class="aisle">${kurz}<span>${rest}</span></div><div class="kach">${l.map(itemHtml).join("")}</div></section>`; }).join("");
+    return `<section data-gang="${a}" class="gang s${Math.min(l.length, 6)}"><div class="aisle">${kurz}<span>${rest}</span></div><div class="kach">${l.map(itemHtml).join("")}</div></section>`; }).join("");
   if (h) h = `<div class="gaenge">${h}</div>`;
   if (!open.length) h = `<div class="empty" style="font-size:19px;padding:20px 2px">${total ? "Alles im Wagen." : "Die Liste ist leer. Oben eintippen oder eine Kachel antippen."}</div>`;
   if (done.length) h += `<div class="aisle">Im Wagen</div><div class="kach">${done.map(itemHtml).join("")}</div>`;
-  $("sfList").innerHTML = h;
+  malen($("sfList"), h, ".item,.aisle");
   renderVor();
   $("sfDone").classList.toggle("hidden", !done.length);
 }
@@ -1927,7 +1968,7 @@ function renderFocus() {
 function renderVor() {
   const { roh } = letzter(), el = $("sfChips"), l = roh ? vorschlaege(roh) : quickPicks(), offen = new Set(items.filter((i) => !i.done).map((i) => itemKey(i.name)));
   el.classList.toggle("tippt", !!roh);
-  el.innerHTML = l.map((n) => `<button type="button" class="vor${offen.has(itemKey(n)) ? " da" : ""}" ${roh ? "data-vor" : "data-add"}="${esc(n)}">${kachel(n)}</button>`).join("");
+  malen(el, l.map((n) => `<button type="button" class="vor${offen.has(itemKey(n)) ? " da" : ""}" ${roh ? "data-vor" : "data-add"}="${esc(n)}">${kachel(n)}</button>`).join(""));
 }
 $("sfInput").addEventListener("input", renderVor);
 $("sfChips").addEventListener("mousedown", (ev) => { if ($("sfChips").classList.contains("tippt")) ev.preventDefault(); }); // Tastatur bleibt offen
@@ -2112,11 +2153,11 @@ function renderTodos() {
   if (done.length) h += `<button class="tgrp" type="button" id="tdDoneToggle">${tdShowDone ? "Erledigte ausblenden" : "Erledigte der letzten 7 Tage"}</button>`
     + (tdShowDone ? done.map((t) => todoHtml(t)).join("") : "");
   if (!open.length && !tdError) h = `<div class="empty" style="padding:16px 2px">Alles erledigt. Neue Aufgaben kommen oben rein.</div>` + h;
-  $("tdList").innerHTML = h;
+  malen($("tdList"), h, ".trow,.tgrp");
   // Übersicht: gerade Angelegtes zuerst, dann überfällig, heute, ohne Datum, morgen, später
   const rank = (t) => (t.id === neu.id && Date.now() - neu.at < 6e5 ? 0 : t.due && t.due < tk ? 1 : t.due === tk ? 2 : !t.due ? 3 : 4);
   const wall = open.slice().sort((a, b) => rank(a) - rank(b) || (a.due ? 0 : b.created_at.localeCompare(a.created_at)));
-  $("famTdList").innerHTML = wall.length ? wall.map((t) => todoHtml(t)).join("") : `<div class="empty">Alles erledigt.</div>`;
+  malen($("famTdList"), wall.length ? wall.map((t) => todoHtml(t)).join("") : `<div class="empty">Alles erledigt.</div>`, ".trow");
   requestAnimationFrame(fitTodos);
 }
 function openEdit(id) {

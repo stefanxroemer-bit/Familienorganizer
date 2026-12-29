@@ -121,6 +121,18 @@ test("Rezept lässt eine vorhandene Menge stehen", async () => {
   const p = await open(HANDY, { hash: "einkaufen" }); const r = await p.evaluate(() => { const r = T("addNames")(["Milch (200 ml)"]); return [r.dup, T("items").find((i) => /^Milch/.test(i.name)).name]; }); eq(r, [["Milch"], "Milch (2)"]);
   const u = await p.evaluate(() => { T("undoAdd")(T("addNames")(["Milch (5)"], true))(); const m = T("items").find((i) => /^Milch/.test(i.name)); return [m.name, m.done]; }); eq(u, ["Milch (2)", false], "Rückgängig");
 });
+test("Abhaken baut die Liste nicht neu auf", async () => {
+  const p = await open(HANDY, { hash: "einkaufen", reduced: "no-preference" });
+  await p.evaluate(() => { document.querySelectorAll("#sfList :is(.item,.bi,.abc),#sfChips :is(.vor,.bi,.abc)").forEach((e) => { e.alt = 1; }); window.neu = 0; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) window.neu += [n, ...n.querySelectorAll("*")].filter((e) => e.matches(".bi,.abc") && !e.alt).length; }))).observe(document.querySelector("#vShop"), { childList: true, subtree: true }); });
+  const n = await p.locator("#sfList .item").count(), brot = p.locator("#sfList .item", { hasText: "Brot" }), lage = () => p.evaluate(() => [...document.querySelectorAll("#sfList .item")].every((e) => e.alt) + "/" + document.querySelectorAll("#sfList .item").length);
+  await brot.tap(); await p.waitForTimeout(900); eq(await brot.getAttribute("aria-pressed"), "true"); eq(await lage(), "true/" + n, "Kacheln ersetzt"); eq(await p.locator(".hit").count(), 0);
+  await p.tap("#toastBtn"); await p.waitForTimeout(500); eq(await brot.getAttribute("aria-pressed"), "false"); eq(await lage(), "true/" + n);
+  await p.locator("#sfList .item", { hasText: "Bananen" }).tap(); await p.waitForTimeout(60); await p.tap("#toastBtn"); await p.waitForTimeout(500); eq(await p.locator("#sfList .item", { hasText: "Bananen" }).getAttribute("class"), "item ", "sofort rückgängig");
+  await p.evaluate(() => { for (const i of [0, 1, 2]) document.querySelectorAll("#sfList .item:not(.done)")[0].click(); }); await p.waitForTimeout(900); eq(await lage(), "true/" + n, "schnell hintereinander"); eq(await p.locator("#sfList .aisle", { hasText: "Im Wagen" }).count(), 1);
+  eq(await p.evaluate(() => window.neu), 0, "Bilder neu angelegt"); eq(p.errs, []);
+  await go(p, "todos"); await p.evaluate(() => document.querySelectorAll("#tdList .trow").forEach((e) => { e.alt = 1; })); await p.locator("#tdList .trow", { hasText: "Wäsche" }).locator("[data-tchk]").tap(); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => [...document.querySelectorAll("#tdList .trow")].every((e) => e.alt)), "Aufgaben ersetzt"); eq(p.errs, []);
+});
 test("Doppelt getippt zählt nur einmal", async () => {
   const p = await open(HANDY, { hash: "todos", reduced: "no-preference" }); await p.evaluate(() => { const b = [...document.querySelectorAll("#tdList .trow")].find((x) => /Müll/.test(x.textContent)).querySelector("[data-tchk]"); b.click(); b.click(); });
   await p.waitForTimeout(500); eq(await p.evaluate(() => JSON.parse(localStorage.ft_demo_todos).find((x) => /Müll/.test(x.title)).due), "2027-01-03");
