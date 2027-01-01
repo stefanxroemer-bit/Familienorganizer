@@ -836,7 +836,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.3.2";
+const VERSION = "3.3.3";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -1866,7 +1866,10 @@ function toggleItem(id) {
   const done = !it.done, at = done ? clock().toISOString() : null, key = itemKey(it.name);
   // doppelte Einträge gleichen Namens mit abhaken
   const ids = items.filter((i) => i.done === it.done && itemKey(i.name) === key).map((i) => i.id);
-  ids.forEach((x) => setItem(x, { done, done_at: at })); // kein Hinweis: die Kachel bleibt am Platz, nochmal tippen nimmt den Haken zurück
+  clearTimeout(umzugT); umzugT = 0; // jeder weitere Haken verschiebt den Umzug, so rutscht beim schnellen Tippen nichts weg
+  ids.forEach((x) => setItem(x, { done, done_at: at }));
+  if (done) toast(`${baseName(it.name)} im Wagen`, () => { show("toast", false); ids.forEach((x) => setItem(x, { done: false, done_at: null })); });
+  else show("toast", false);
 }
 // Löschen wartet 6 Sekunden, damit "Rückgängig" möglich ist
 let pendingDel = null, toastTimer;
@@ -1894,8 +1897,7 @@ function undoDelete() {
   show("toast", false); saveLocal(); renderItems();
 }
 window.addEventListener("pagehide", finishDelete);
-let wegSeit = 0; // nach 10 Minuten Pause ebenfalls aufräumen
-document.addEventListener("visibilitychange", () => { if (document.hidden) { finishDelete(); wegSeit = Date.now(); } else if (wegSeit && Date.now() - wegSeit > 6e5) { platz.clear(); renderItems(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) finishDelete(); });
 
 // ---------- Anzeige ----------
 /* Listen ändern statt neu bauen: Was gleich bleibt, bleibt als Element stehen (sonst flackern alle Bilder).
@@ -1939,7 +1941,10 @@ function malen(el, html, gleiten = "") {
 const kachel = (n) => `<span class="ic">${artikelBild(n)}</span><span class="n">${soft(plainName(n))}</span>${mengeVon(n) ? `<span class="mg">${esc(mengeVon(n))}</span>` : ""}`;
 const itemHtml = (i) => `<button type="button" class="item ${i.done ? "done" : ""}" data-id="${esc(i.id)}" aria-pressed="${i.done}">${kachel(i.name)}<span class="box">${icon("ok")}</span></button>`;
 const byDoneAt = (a, b) => new Date(b.done_at) - new Date(a.done_at);
-let itReady = false, platz = new Set(); // platz = was seit dem Öffnen der Liste offen war. Es bleibt abgehakt stehen, damit beim Einkaufen nichts verrutscht
+let itReady = false, umzugT = 0, platz = new Set(); // platz = steht noch bei seinem Gang. Abgehaktes zieht kurz nach dem letzten Haken nach "Im Wagen" um
+function umzug() { // die Kachel blendet unten ein, statt quer über den Schirm zu fliegen (hit, siehe malen); der Rest gleitet nach
+  umzugT = 0; platz.clear(); document.querySelectorAll("#sfList .gaenge .item.done").forEach((e) => e.classList.add("hit")); renderItems();
+}
 // kurz stehen lassen, damit man den Haken sieht, bevor die Zeile umzieht
 const HOLD = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 340);
 function renderItems() {
@@ -1960,7 +1965,8 @@ function renderFocus() {
   if (h) h = `<div class="gaenge">${h}</div>`;
   if (!da.length) h = `<div class="empty" style="font-size:19px;padding:20px 2px">${total ? "Alles im Wagen." : "Die Liste ist leer. Oben eintippen oder eine Kachel antippen."}</div>`;
   if (wagen.length) h += `<div class="aisle">Im Wagen</div><div class="kach">${wagen.map(itemHtml).join("")}</div>`;
-  malen($("sfList"), h);
+  malen($("sfList"), h, ".item,.aisle");
+  if (!umzugT && da.some((i) => i.done)) umzugT = setTimeout(umzug, 700);
   renderVor();
   $("sfDone").classList.toggle("hidden", !done.length);
 }
@@ -2244,7 +2250,7 @@ function setMode(m) {
   document.querySelectorAll(".modes button").forEach((b) => { const on = b.dataset.mode ? b.dataset.mode === m : m === "cook" || m === "out"; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   placePill();
   if (m === "cook" && !$("cookFrame").getAttribute("src")) $("cookFrame").src = COOK_URL;
-  if (m === "shop") { platz.clear(); renderItems(); } // beim Öffnen aufräumen: Abgehaktes nach unten
+  if (m === "shop") { platz.clear(); renderItems(); }
   if (m === "todo") renderTodos();
   if (m === "out") openOut();
   if (!isWall()) store.set(LS.lastMode, m); // Handy: beim nächsten Öffnen im zuletzt genutzten Modus
