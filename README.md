@@ -35,6 +35,7 @@ Zum Ausprobieren ohne Konto: `#demo`.
 4. **Öffnen:** Seite am iPhone öffnen, Supabase-Adresse und Publishable Key eingeben (Project Settings → API Keys), einloggen, über Safari „Zum Home-Bildschirm".
 5. **Kalender verbinden:** in der App Einstellungen → Kalender → „Verbinden", öffentlichen Link einfügen. Gilt danach auf allen Geräten.
 6. **Weitere Geräte:** auf dem eingerichteten Gerät Einstellungen → „Weiteres Gerät verbinden" zeigt einen QR-Code mit Adresse, öffentlichem Schlüssel und E-Mail (ohne Passwort). Auf dem neuen Gerät „QR-Code scannen", Passwort eingeben, fertig. iPhone und iPad: die App zuerst zum Home-Bildschirm hinzufügen und dort scannen, sie hat einen eigenen Speicher.
+   Passwort vergessen: an einem angemeldeten Handy Einstellungen → „Passwort ändern". Andere Geräte danach neu anmelden.
 7. **Tablet:** Fully Kiosk, Seite als Startseite, Bewegungserkennung, Start beim Hochfahren, Kiosk-Sperre mit PIN.
 
 **Umstieg von v1.x:** `supabase/kalender.sql` einmal ausführen und beide Links in der App einfügen. Danach können die Edge Function `kalender` und die Secrets `ICAL_FAMILIE` / `ICAL_KIND` gelöscht werden. Bis dahin nutzt die App sie weiter.

@@ -295,6 +295,16 @@ test("QR-Code: fremde Codes, geheimer Schlüssel, anderer Server, ohne Kamera", 
   for (const ja of [false, true]) { const q = await open(HANDY, { hash: "wand", demo: false, ls: { ...KONTO, ft_queue: "[]" }, api: fakeApi(), at: null }); let n = 0; q.on("dialog", (d) => { n++; return ja ? d.accept() : d.dismiss(); });
     await q.evaluate(() => { location.hash = "#verbinden?u=zzzzzzzzzzzzzzzzzzzz&k=sb_publishable_z"; }); await q.waitForTimeout(1200); eq(n, 1, "Rückfrage"); eq(await q.evaluate(() => [localStorage.ft_url, !!localStorage["sb-abc-auth-token"]]), ja ? ["https://zzzzzzzzzzzzzzzzzzzz.supabase.co", false] : [KONTO.ft_url, true]); }
 });
+test("Passwort ändern am angemeldeten Handy, nicht am Wandgerät", async () => {
+  const api = fakeApi(), h = api.handle, H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "content-type": "application/json" }; let schlecht = true;
+  api.handle = (r) => { const q = r.request(); if (!/\/auth\/v1\/user/.test(q.url()) || q.method() !== "PUT") return h(r); api.log.push(q.postDataJSON()); return r.fulfill(schlecht ? { status: 422, headers: H, body: '{"code":422,"error_code":"same_password","msg":"x"}' } : { status: 200, headers: H, body: '{"id":"u","email":"a@example.org"}' }); };
+  const p = await open(HANDY, { hash: "wand", demo: false, ls: KONTO, api, at: null, wait: 900 }); await p.evaluate(() => T("openSettings")()); await p.tap("#btnPw"); await p.waitForTimeout(300); eq(await p.evaluate(AUDIT), []); eq(await p.inputValue("#pwMail"), "a@example.org");
+  await p.fill("#pwNeu", "kurz"); await p.tap("#pwForm [type=submit]"); await p.waitForTimeout(200); eq(api.log.filter((x) => x.password).length, 0, "zu kurz gesendet");
+  await p.fill("#pwNeu", "Sommer-Regen-42"); await p.tap("#pwZeig"); eq(await p.getAttribute("#pwNeu", "type"), "text"); await p.tap("#pwForm [type=submit]"); await p.waitForTimeout(500); ok(/schon das aktuelle/.test(await p.innerText("#pwErr")), await p.innerText("#pwErr"));
+  schlecht = false; await p.tap("#pwForm [type=submit]"); await p.waitForTimeout(500); ok(!(await p.locator("#dlgPw").isVisible()), "bleibt offen"); ok(/gespeichert/.test(await p.innerText("#toast")), "Hinweis"); eq(api.log.filter((x) => x.password).pop().password, "Sommer-Regen-42");
+  eq(await p.evaluate(() => [document.querySelector("#pwNeu").value, document.querySelector("#pwNeu").type, T("hasStoredSession")(), JSON.stringify(localStorage).includes("Sommer")]), ["", "password", true, false]); eq(p.errs, []);
+  const w = await open(IPAD, { hash: "wand", demo: false, ls: KONTO, api, at: null, wait: 900 }); await w.evaluate(() => T("openSettings")()); ok(!(await w.locator("#setPw").isVisible()), "am Wandgerät sichtbar");
+});
 test("Routine füllt das Herz Schritt für Schritt", async () => {
   const p = await open(IPAD, { hash: "kind", at: "2026-12-28T07:30:00+01:00" }); const v = () => p.locator("#kTask .heart").getAttribute("data-n");
   eq(await v(), "0"); for (let i = 0; i < 5; i++) await p.locator(".rstep").nth(i).tap(); eq(await v(), "5"); ok((await p.innerText("#kTask")).includes("Alles geschafft"), "Lob fehlt"); await p.locator(".rstep").nth(0).tap(); eq(await v(), "4");

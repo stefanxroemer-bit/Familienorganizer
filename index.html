@@ -789,6 +789,21 @@
   </div>
 </div>
 
+<!-- Passwort ändern -->
+<div class="overlay hidden" id="dlgPw">
+  <form class="dialog" id="pwForm">
+    <h3>Passwort ändern</h3>
+    <p>Gilt für das ganze Familienkonto. Dieses Handy bleibt angemeldet, andere Geräte brauchen danach das neue Passwort.</p>
+    <label for="pwMail">E-Mail</label>
+    <input class="field" id="pwMail" type="email" autocomplete="username" readonly>
+    <label for="pwNeu">Neues Passwort (mindestens 8 Zeichen)</label>
+    <input class="field" id="pwNeu" type="password" autocomplete="new-password" minlength="8" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+    <button type="button" class="btn wide" id="pwZeig" style="margin-top:10px">Passwort anzeigen</button>
+    <div class="err" id="pwErr" role="alert"></div>
+    <div class="row"><button class="btn" type="button" id="pwAb">Abbrechen</button><button class="btn primary" type="submit">Speichern</button></div>
+  </form>
+</div>
+
 <!-- Login -->
 <div class="overlay hidden" id="dlgLogin">
   <form class="dialog" id="loginForm">
@@ -799,6 +814,7 @@
     <label for="loginPw">Passwort</label>
     <input class="field" id="loginPw" type="password" autocomplete="current-password" required>
     <div class="err" id="loginErr"></div>
+    <details class="help"><summary>Passwort vergessen?</summary>Auf einem Handy, das noch angemeldet ist: Einstellungen, „Passwort ändern“. Dort das neue Passwort festlegen und hier eingeben.</details>
     <div class="row"><button class="btn primary" type="submit">Anmelden</button></div>
   </form>
 </div>
@@ -854,6 +870,12 @@
       <div class="row"><button type="button" class="btn" id="btnQr"><svg class="i"><use href="#i-qr"/></svg>Weiteres Gerät verbinden</button></div>
     </section>
 
+    <section class="set hidden" id="setPw">
+      <h4>Familienkonto</h4>
+      <p>Passwort vergessen? Hier legst du ein neues fest, das alte brauchst du nicht.</p>
+      <div class="row"><button type="button" class="btn" id="btnPw">Passwort ändern</button></div>
+    </section>
+
     <section class="set hidden" id="setKueche">
       <h4>Römers Küche</h4>
       <p>Die Koch-App auf dem Handy kann dieselbe Einkaufsliste zeigen. Code kopieren, dann in Römers Küche unter „Einkauf“ auf „Mit der Familienliste verbinden“ tippen.</p>
@@ -876,7 +898,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.4";
+const VERSION = "3.5";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -2742,7 +2764,7 @@ async function scanStart() {
 }
 $("btnQr").onclick = zeigeQr; $("qrClose").onclick = qrZu; $("btnScan").onclick = scanStart; $("scanClose").onclick = scanZu;
 $("dlgQr").addEventListener("click", (ev) => { if (ev.target.id === "dlgQr") qrZu(); });
-document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { scanStop(); if (!$("dlgQr").classList.contains("hidden")) qrZu(); } });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { pwZu(); scanStop(); if (!$("dlgQr").classList.contains("hidden")) qrZu(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden && scanStrom) scanZu(); }); // Kamera nie im Hintergrund
 $("scanFile").onchange = async () => {
   const f = $("scanFile").files[0]; if (!f) return; const u = URL.createObjectURL(f);
@@ -2833,6 +2855,27 @@ $("loginForm").addEventListener("submit", async (ev) => {
   if (error) { $("loginErr").textContent = "Anmeldung fehlgeschlagen: " + error.message; return; }
   startApp();
 });
+/* ---------- Passwort ändern: nur am angemeldeten Handy, nicht am Wandgerät im Flur ---------- */
+const pwZeigen = (an) => { $("pwNeu").type = an ? "text" : "password"; $("pwZeig").textContent = an ? "Passwort verbergen" : "Passwort anzeigen"; };
+const pwZu = () => { $("pwNeu").value = ""; pwZeigen(false); show("dlgPw", false); };
+function pwFehler(e) {
+  const c = e.code || "", m = e.message || "";
+  if (c === "same_password") return "Das ist schon das aktuelle Passwort. Du kannst dich damit anmelden.";
+  if (c === "weak_password") return "Das Passwort ist zu einfach. Bitte ein längeres nehmen.";
+  if (c === "reauthentication_needed" || /current.?password/i.test(c + m)) return "Supabase verlangt dafür eine zusätzliche Bestätigung. Hier geht es deshalb nicht.";
+  if (/session/i.test(c + e.name)) return "Dieses Handy ist nicht mehr angemeldet.";
+  return navigator.onLine ? "Das hat nicht geklappt: " + m : "Kein Internet. Bitte später noch einmal versuchen.";
+}
+$("btnPw").onclick = () => { $("pwMail").value = kontoMail(); $("pwErr").textContent = ""; show("dlgSettings", false); show("dlgPw"); $("pwNeu").focus(); };
+$("pwZeig").onclick = () => pwZeigen($("pwNeu").type === "password");
+$("pwAb").onclick = pwZu;
+$("pwForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); const kn = $("pwForm").querySelector("[type=submit]"), password = $("pwNeu").value; if (kn.disabled) return;
+  $("pwErr").textContent = ""; busyBtn(kn, "Wird gespeichert …");
+  try { const { error } = await withTimeout(sb.auth.updateUser({ password }), 20000, "Der Server antwortet nicht. Ob das neue Passwort gilt, ist unklar."); if (error) throw error; pwZu(); toast("Neues Passwort gespeichert"); }
+  catch (e) { console.warn(e); $("pwErr").textContent = pwFehler(e); }
+  kn.disabled = false; kn.classList.remove("busy"); kn.textContent = "Speichern";
+});
 /* ---------- Einstellungen: jede Änderung gilt sofort ---------- */
 let calEdit = "", calMsg = null, calSql = "";
 function calStatus(k) {
@@ -2890,7 +2933,7 @@ $("sqlCopy").onclick = async () => {
 function openSettings(k = "") {
   $("setPlace").value = store.get(LS.place) || (store.get(LS.loc) && store.get(LS.loc) !== DEFAULT_LOC ? store.get(LS.loc) : "Düsseldorf"); $("placeHits").innerHTML = "";
   $("setDemoTime").value = store.get(LS.demoTime) || ""; $("setLevel").value = String(level());
-  show("setKueche", !DEMO && !!store.get(LS.key)); show("setQr", !DEMO && !!store.get(LS.key));
+  show("setKueche", !DEMO && !!store.get(LS.key)); show("setQr", !DEMO && !!store.get(LS.key)); show("setPw", !DEMO && !isWall() && hasStoredSession());
   $("ver").textContent = `Version ${VERSION}${DEMO ? ", Demo" : ""}`;
   const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(store.get(LS.url) || ""); $("sqlOpen").href = `https://supabase.com/dashboard/project/${ref ? ref[1] : "_"}/sql/new`;
   calEdit = ""; calMsg = null; renderCalRows(); show("dlgSettings"); if (k) editCal(k);
