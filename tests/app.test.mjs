@@ -272,6 +272,29 @@ test("Endgültiges nur durch Gedrückthalten", async () => {
   await p.locator("#btnReset").click(); await p.waitForTimeout(300); ok(await p.evaluate(() => localStorage.ft_url), "kurzer Tipper löscht"); eq(dialogs, 0, "Browser-Dialog");
   await p.locator("#btnReset").hover(); await p.mouse.down(); await p.waitForTimeout(1500); await p.mouse.up(); await p.waitForTimeout(600); ok(await p.locator("#dlgSetup").isVisible(), "nicht zurückgesetzt");
 });
+test("Weiteres Gerät per QR-Code: zeigen, scannen, anmelden", async () => {
+  const K = { ...KONTO, ft_key: "sb_publishable_KindDemoKochen-1234567890_abcdef" }, a = await open(HANDY, { hash: "einkaufen", demo: false, ls: K, api: fakeApi(), at: null });
+  await a.evaluate(() => T("openSettings")()); await a.tap("#btnQr"); await a.waitForSelector("#qrPic svg"); eq(await a.evaluate(AUDIT), []); const bild = (await a.locator("#qrPic").screenshot()).toString("base64"), link = await a.evaluate(() => T("zugangLink")()); eq(a.errs, []);
+  ok(link.includes("a%40example.org") && !/access_token|refresh/.test(link), link);
+  const kamera = (p, src) => p.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement("canvas"); c.width = 1280; c.height = 720; const g = c.getContext("2d"); setInterval(() => { g.fillStyle = "#987"; g.fillRect(0, 0, 1280, 720); g.translate(640, 360); g.rotate(0.12); g.drawImage(i, -210, -210, 420, 420); g.setTransform(1, 0, 0, 1, 0, 0); }, 60); window.strom = c.captureStream(15); navigator.mediaDevices.getUserMedia = async () => window.strom; }, src);
+  const api = fakeApi(), h = api.handle; api.handle = (r) => (/\/token/.test(r.request().url()) ? (api.log.push(r.request().postDataJSON()), r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" }, body: K["sb-abc-auth-token"] })) : h(r));
+  for (const s of [HANDY, IPAD]) {
+    const b = await open(s, { hash: "", demo: false, api, at: null }); eq(await b.evaluate(AUDIT), []); await kamera(b, "data:image/png;base64," + bild); await b.tap("#btnScan"); await b.waitForSelector("#dlgLogin:not(.hidden)", { timeout: 8000 });
+    eq(await b.evaluate(() => [localStorage.ft_url, localStorage.ft_key, document.querySelector("#loginMail").value, window.strom.getTracks()[0].readyState]), [K.ft_url, K.ft_key, "a@example.org", "ended"]); eq(await b.evaluate(AUDIT), []);
+    await b.fill("#loginPw", "geheim"); await b.tap("#loginForm [type=submit]"); await b.waitForSelector("#app:not(.hidden)"); eq(api.log.find((x) => x.password).email, "a@example.org"); eq(b.errs, []);
+  }
+  // mit der Kamera-App geöffnet: gleiche Daten, nichts bleibt in der Adresse
+  const c = await open(HANDY, { hash: link.split("#")[1], demo: false, api, at: null }); ok(await c.locator("#dlgLogin").isVisible(), "kein Login"); eq(await c.evaluate(() => [localStorage.ft_key, location.hash]), [K.ft_key, ""]);
+});
+test("QR-Code: fremde Codes, geheimer Schlüssel, anderer Server, ohne Kamera", async () => {
+  const p = await open(HANDY, { hash: "", demo: false, api: fakeApi(), at: null }), z = (t) => p.evaluate((t) => T("zugangLesen")(t), t);
+  for (const t of ["https://example.org", "x#verbinden?u=abc", "x#verbinden?u=abcdefghijklmnopqrst&k=sb_secret_x", "x#verbinden?u=http%3A%2F%2Fboese.example&k=sb_publishable_x"]) eq(await z(t), null, t);
+  eq(await p.evaluate(() => T("geheim")(`x.${btoa('{"role":"service_role"}')}.x`)), true); eq(await p.evaluate(() => T("geheim")(`x.${btoa('{"role":"anon"}')}.x`)), false);
+  await p.tap("#cfgHand summary"); await p.fill("#cfgUrl", "abcdefghijklmnopqrst"); await p.fill("#cfgKey", "sb_secret_abc"); await p.tap("#setupForm [type=submit]"); ok(/geheime Schlüssel/.test(await p.innerText("#setupErr")), "nicht gewarnt"); eq(await p.evaluate(() => localStorage.ft_key), undefined);
+  await p.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("x", "NotAllowedError"); }; }); await p.tap("#btnScan"); await p.waitForSelector("#scanFoto:not(.hidden)"); eq(await p.evaluate(AUDIT), []); eq(p.errs, []);
+  for (const ja of [false, true]) { const q = await open(HANDY, { hash: "wand", demo: false, ls: { ...KONTO, ft_queue: "[]" }, api: fakeApi(), at: null }); let n = 0; q.on("dialog", (d) => { n++; return ja ? d.accept() : d.dismiss(); });
+    await q.evaluate(() => { location.hash = "#verbinden?u=zzzzzzzzzzzzzzzzzzzz&k=sb_publishable_z"; }); await q.waitForTimeout(1200); eq(n, 1, "Rückfrage"); eq(await q.evaluate(() => [localStorage.ft_url, !!localStorage["sb-abc-auth-token"]]), ja ? ["https://zzzzzzzzzzzzzzzzzzzz.supabase.co", false] : [KONTO.ft_url, true]); }
+});
 test("Routine füllt das Herz Schritt für Schritt", async () => {
   const p = await open(IPAD, { hash: "kind", at: "2026-12-28T07:30:00+01:00" }); const v = () => p.locator("#kTask .heart").getAttribute("data-n");
   eq(await v(), "0"); for (let i = 0; i < 5; i++) await p.locator(".rstep").nth(i).tap(); eq(await v(), "5"); ok((await p.innerText("#kTask")).includes("Alles geschafft"), "Lob fehlt"); await p.locator(".rstep").nth(0).tap(); eq(await v(), "4");

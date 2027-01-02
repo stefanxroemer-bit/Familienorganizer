@@ -406,6 +406,16 @@
     #dlgPlus .dialog{animation:grow .2s cubic-bezier(.2,.8,.3,1);box-shadow:0 18px 50px rgba(20,40,30,.35)}
     @keyframes grow{from{transform:scale(.25);opacity:.2}}
   }
+  .btn .i{display:inline-block;width:22px;height:22px;vertical-align:-5px;margin-right:8px}
+  .wide{width:100%}
+  .qr{background:#fff;border-radius:18px;padding:4px;width:min(300px,100%);margin:12px auto}.qr svg{display:block;width:100%;height:auto}
+  .steps{margin:8px 0 0;padding-left:22px;font-size:16px;line-height:1.4}.steps li{margin:6px 0}
+  .cam{position:relative;width:min(360px,100%,55dvh);aspect-ratio:1;margin:12px auto;border-radius:20px;overflow:hidden;background:#2a211b}
+  .cam video{width:100%;height:100%;object-fit:cover;display:block}
+  .cam::after{content:"";position:absolute;inset:14%;border:4px solid #fff;border-radius:20px;opacity:.85}
+  label.btn{display:block;margin:10px 0 0!important;font-size:16px!important;cursor:pointer;position:relative}
+  label.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+  label.btn.hidden{display:none}
   .dlghead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
   .dlghead .iconbtn{box-shadow:none;background:var(--soft)}
   .set{border-top:1px solid var(--line);padding:16px 0 4px;margin-top:14px}
@@ -527,6 +537,7 @@
   <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12v.01M12 12v.01M19 12v.01" stroke-width="4.2"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM20 14v2.500M14 20h2.500M20 20v.01"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.800V6.500M16 2.800V6.5"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path d="M8 16 18 6M9.5 6H18v8.5"/></symbol>
@@ -745,21 +756,44 @@
 <div class="overlay hidden" id="dlgSetup">
   <form class="dialog" id="setupForm">
     <h3>Gerät einrichten</h3>
-    <p>Einmalig pro Gerät. Beide Werte stehen in Supabase unter Project Settings, API.</p>
+    <p>Läuft die App schon auf einem anderen Gerät? Dort Einstellungen öffnen, „Weiteres Gerät verbinden“ antippen und den Code hier scannen.</p>
     <p class="err" id="setupErr"></p>
-    <label for="cfgUrl">Project URL</label>
-    <input class="field" id="cfgUrl" placeholder="https://xxxx.supabase.co" autocapitalize="off" required>
-    <label for="cfgKey">Publishable key</label>
-    <input class="field" id="cfgKey" placeholder="sb_publishable_…" autocapitalize="off" required>
-    <div class="row"><button class="btn" type="button" id="btnDemo">Demo ansehen</button><button class="btn primary" type="submit">Weiter</button></div>
+    <button class="btn primary wide" type="button" id="btnScan"><svg class="i"><use href="#i-qr"/></svg>QR-Code scannen</button>
+    <details class="help" id="cfgHand"><summary>Erstes Gerät: von Hand eingeben</summary>
+      Beide Werte stehen in Supabase unter Project Settings, API Keys. Die Adresse steht auch oben unter „Connect“.
+      <label for="cfgUrl">Project URL</label>
+      <input class="field" id="cfgUrl" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <label for="cfgKey">Publishable key</label>
+      <input class="field" id="cfgKey" placeholder="sb_publishable_…" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <div class="row"><button class="btn primary" type="submit">Weiter</button></div>
+    </details>
+    <div class="row"><button class="btn" type="button" id="btnDemo">Demo ansehen</button></div>
   </form>
+</div>
+
+<!-- QR-Code zeigen und scannen -->
+<div class="overlay hidden" id="dlgQr">
+  <div class="dialog">
+    <div class="dlghead"><h3>Weiteres Gerät verbinden</h3><button type="button" class="iconbtn" id="qrClose" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="qr" id="qrPic"></div>
+    <ol class="steps"><li>Neues Gerät: Code mit der Kamera scannen und die Seite öffnen.</li><li>iPhone und iPad: „Teilen“, „Zum Home-Bildschirm“. Die App dort öffnen, „QR-Code scannen“ antippen und diesen Code noch einmal scannen.</li><li>Passwort eurer Familie eingeben, fertig.</li></ol>
+    <p>Im Code stehen Adresse, Schlüssel und E-Mail, nicht das Passwort.</p>
+  </div>
+</div>
+<div class="overlay hidden" id="dlgScan">
+  <div class="dialog">
+    <div class="dlghead"><h3>QR-Code scannen</h3><button type="button" class="iconbtn" id="scanClose" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="cam" id="cam"><video id="scanVid" playsinline muted></video></div>
+    <p id="scanMsg" role="status"></p>
+    <label class="btn hidden" id="scanFoto">Foto vom Code nehmen<input type="file" id="scanFile" accept="image/*"></label>
+  </div>
 </div>
 
 <!-- Login -->
 <div class="overlay hidden" id="dlgLogin">
   <form class="dialog" id="loginForm">
     <h3>Anmelden</h3>
-    <p>Mit eurem Familienkonto. Das Gerät bleibt danach angemeldet.</p>
+    <p id="loginInfo">Mit eurem Familienkonto. Das Gerät bleibt danach angemeldet.</p>
     <label for="loginMail">E-Mail</label>
     <input class="field" id="loginMail" type="email" autocomplete="username" required>
     <label for="loginPw">Passwort</label>
@@ -814,6 +848,12 @@
       </div>
     </section>
 
+    <section class="set hidden" id="setQr">
+      <h4>Weiteres Gerät</h4>
+      <p>Neues Handy oder Tablet per QR-Code verbinden, ohne Adresse und Schlüssel abzutippen.</p>
+      <div class="row"><button type="button" class="btn" id="btnQr"><svg class="i"><use href="#i-qr"/></svg>Weiteres Gerät verbinden</button></div>
+    </section>
+
     <section class="set hidden" id="setKueche">
       <h4>Römers Küche</h4>
       <p>Die Koch-App auf dem Handy kann dieselbe Einkaufsliste zeigen. Code kopieren, dann in Römers Küche unter „Einkauf“ auf „Mit der Familienliste verbinden“ tippen.</p>
@@ -836,7 +876,7 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.3.3";
+const VERSION = "3.4";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
@@ -2286,7 +2326,7 @@ document.querySelector(".modes").addEventListener("click", (ev) => { const b = e
 $("dlgMore").addEventListener("click", (ev) => { const b = ev.target.closest("[data-mode]"); if (!b && ev.target.id !== "dlgMore") return; show("dlgMore", false); if (b) setMode(b.dataset.mode); });
 $("moreSet").onclick = () => { show("dlgMore", false); openSettings(); };
 $("kidStrip").onclick = () => setMode("kid");
-window.addEventListener("hashchange", () => { const m = modeFromHash(); if (m) setMode(m); });
+window.addEventListener("hashchange", () => { if (/^#verbinden/.test(location.hash)) { location.reload(); return; } const m = modeFromHash(); if (m) setMode(m); });
 
 /* =========================================================
    AUSFLUG: Aktivitäten für einen Tag
@@ -2625,7 +2665,7 @@ function normUrl(raw) {
 }
 function showSetup(msg) {
   $("cfgUrl").value = store.get(LS.url) || ""; $("cfgKey").value = store.get(LS.key) || "";
-  $("setupErr").textContent = msg || ""; show("dlgSetup");
+  $("setupErr").textContent = msg || ""; if (msg) $("cfgHand").open = true; show("dlgSetup");
 }
 // Zwei Fälle wie "kein Netz" behandeln, damit nichts verloren geht:
 // 540 = Projekt pausiert (sonst würde das Login gelöscht), und Abfragen ohne Login (sonst kämen leere Listen zurück)
@@ -2634,7 +2674,88 @@ async function sbFetch(input, init) {
   if (!u.includes("/auth/v1/") && h.get("authorization") === "Bearer " + (store.get(LS.key) || "").trim()) throw new TypeError("Failed to fetch (nicht angemeldet)");
   const r = await fetch(input, init); if (r.status === 540) throw new TypeError("Failed to fetch (Projekt pausiert)"); return r;
 }
+/* ---------- Weiteres Gerät per QR-Code: Adresse, öffentlicher Schlüssel und E-Mail, nie das Passwort ----------
+   Der Code ist ein Link auf die App. Alles steht hinter dem #, geht also nicht an GitHub. */
+const QR_LIB = () => import("./lib/qr.js"); // erst laden, wenn gebraucht
+// Nur der öffentliche Schlüssel darf aufs Gerät, der geheime öffnet die ganze Datenbank
+function geheim(key) { if (/^sb_secret_/i.test(key)) return true; try { return JSON.parse(atob(key.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role"; } catch (e) { return false; } }
+function kontoMail() { try { const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x)); return JSON.parse(localStorage.getItem(k)).user.email || ""; } catch (e) { return ""; } }
+function zugangLink() {
+  const u = normUrl(store.get(LS.url)), ref = /^https:\/\/([a-z0-9]{15,30})\.supabase\.co$/.exec(u), m = kontoMail();
+  return `${location.origin}${location.pathname.replace(/index\.html$/, "")}#verbinden?` + new URLSearchParams({ u: ref ? ref[1] : u, k: (store.get(LS.key) || "").trim(), ...(m ? { m } : {}) });
+}
+function zugangLesen(text) {
+  const t = /#verbinden\?(.+)$/.exec(String(text || "").trim()); if (!t) return null;
+  const q = new URLSearchParams(t[1]), url = normUrl(q.get("u")), key = (q.get("k") || "").trim();
+  return url.startsWith("https://") && key && !geheim(key) ? { url, key, mail: (q.get("m") || "").trim() } : null;
+}
+function zugangNehmen(z) {
+  const alt = normUrl(store.get(LS.url)), host = (u) => u.replace("https://", "");
+  if (alt && alt !== z.url) { // fremder Server: nie still wechseln, und nichts vom alten mitnehmen
+    if (!confirm(`Dieses Gerät ist schon mit ${host(alt)} verbunden. Zu ${host(z.url)} wechseln?`)) return false;
+    dropSession(); [LS.cache, LS.todosCache, LS.queue, LS.cal].forEach(store.del);
+  }
+  store.del(LS.demo); store.set(LS.url, z.url); store.set(LS.key, z.key);
+  $("loginMail").value = z.mail;
+  const safari = "standalone" in navigator && !navigator.standalone; // iPhone/iPad im Browser: Home-Bildschirm-App hat eigenen Speicher
+  $("loginInfo").textContent = safari ? "Tipp: Erst „Teilen“, „Zum Home-Bildschirm“ antippen, die App dort öffnen und den Code noch einmal scannen. Sonst meldest du dich zweimal an." : `Zugang übernommen (${host(z.url)}). Jetzt nur noch das Passwort eurer Familie.`;
+  return true;
+}
+async function zeigeQr() {
+  try {
+    const { qrcode } = await QR_LIB(), q = qrcode(0, "L"); q.addData(zugangLink()); q.make();
+    const n = q.getModuleCount(); let d = ""; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+    $("qrPic").innerHTML = `<svg viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="QR-Code mit dem Zugang" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`;
+    show("dlgSettings", false); show("dlgQr"); keepAwake(true);
+  } catch (e) { console.error(e); toast("QR-Code gerade nicht möglich"); }
+}
+const qrZu = () => { show("dlgQr", false); $("qrPic").innerHTML = ""; if (mode !== "shop" && mode !== "cook") keepAwake(false); };
+let scanStrom = null, scanLauf = 0;
+function scanStop() { scanLauf++; if (scanStrom) scanStrom.getTracks().forEach((t) => t.stop()); scanStrom = null; $("scanVid").srcObject = null; }
+const scanZu = () => { scanStop(); show("dlgScan", false); };
+// liest den Code aus Kamerabild oder Foto, quadratisch aus der Mitte (Foto: ganzes Bild)
+function leseBild(jsQR, src, w, h, ganz) {
+  const s = Math.min(w, h), sw = ganz ? w : s, sh = ganz ? h : s, f = Math.min(1, (ganz ? 1200 : 600) / Math.max(sw, sh)), c = document.createElement("canvas");
+  c.width = Math.round(sw * f); c.height = Math.round(sh * f); const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(src, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+  const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" }); return r ? r.data : "";
+}
+function gescannt(text) { // true = fertig
+  const z = zugangLesen(text); if (!z) { $("scanMsg").textContent = "Das ist nicht der Code aus der Familien-App. Er steht dort unter Einstellungen, „Weiteres Gerät verbinden“."; return false; }
+  scanZu(); if (zugangNehmen(z)) { show("dlgSetup", false); boot(); } return true;
+}
+async function scanStart() {
+  scanStop(); const lauf = scanLauf; show("dlgScan"); show("cam"); show("scanFoto", false); $("scanMsg").textContent = "Kamera wird gestartet …";
+  try {
+    const { jsQR } = await QR_LIB(), st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } });
+    if (lauf !== scanLauf) { st.getTracks().forEach((t) => t.stop()); return; } // inzwischen geschlossen
+    scanStrom = st; const v = $("scanVid"); v.srcObject = st; await v.play(); $("scanMsg").textContent = "Code in den Rahmen halten.";
+    const schau = () => {
+      if (lauf !== scanLauf) return;
+      if (v.videoWidth) { const t = leseBild(jsQR, v, v.videoWidth, v.videoHeight); if (t && gescannt(t)) return; }
+      setTimeout(schau, 180);
+    }; schau();
+  } catch (e) {
+    console.warn(e); if (lauf !== scanLauf) return; scanStop(); show("cam", false); show("scanFoto");
+    $("scanMsg").textContent = e && e.name === "NotAllowedError" ? "Die Kamera ist nicht erlaubt. Erlaube sie in den Einstellungen des Geräts oder nimm ein Foto vom Code." : "Die Kamera startet nicht. Nimm stattdessen ein Foto vom Code.";
+  }
+}
+$("btnQr").onclick = zeigeQr; $("qrClose").onclick = qrZu; $("btnScan").onclick = scanStart; $("scanClose").onclick = scanZu;
+$("dlgQr").addEventListener("click", (ev) => { if (ev.target.id === "dlgQr") qrZu(); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { scanStop(); if (!$("dlgQr").classList.contains("hidden")) qrZu(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && scanStrom) scanZu(); }); // Kamera nie im Hintergrund
+$("scanFile").onchange = async () => {
+  const f = $("scanFile").files[0]; if (!f) return; const u = URL.createObjectURL(f);
+  try { const { jsQR } = await QR_LIB(), b = new Image(); b.src = u; await b.decode(); const t = leseBild(jsQR, b, b.naturalWidth, b.naturalHeight, true); if (t) gescannt(t); else $("scanMsg").textContent = "Kein Code erkannt. Bitte näher heran und noch einmal."; }
+  catch (e) { console.warn(e); $("scanMsg").textContent = "Das Foto lässt sich nicht lesen."; }
+  URL.revokeObjectURL(u); $("scanFile").value = "";
+};
+
 async function boot() {
+  if (/^#verbinden/.test(location.hash)) { // Code mit der Kamera-App gescannt. Zugang sofort aus der Adresszeile nehmen
+    const z = zugangLesen(location.hash); history.replaceState(null, "", location.pathname);
+    if (!z) { if (!store.get(LS.url)) { showSetup("Der Code ist unvollständig. Bitte noch einmal scannen."); return; } } else zugangNehmen(z);
+  }
   if (/demo/i.test(location.hash) || store.get(LS.demo) === "1") { startDemo(); return; }
   const raw = store.get(LS.url), key = (store.get(LS.key) || "").trim(), url = normUrl(raw);
   if (!raw || !key) { showSetup(); return; }
@@ -2698,6 +2819,7 @@ $("setupForm").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const u = normUrl($("cfgUrl").value);
   if (!u) { $("setupErr").textContent = "Adresse ungültig. Beispiel: https://abcd1234.supabase.co"; return; }
+  if (geheim($("cfgKey").value.trim())) { $("setupErr").textContent = "Das ist der geheime Schlüssel. Er gehört auf kein Gerät. Bitte den „Publishable key“ nehmen (beginnt mit sb_publishable_)."; return; }
   $("setupErr").textContent = "";
   store.set(LS.url, u);
   store.set(LS.key, $("cfgKey").value.trim());
@@ -2768,7 +2890,7 @@ $("sqlCopy").onclick = async () => {
 function openSettings(k = "") {
   $("setPlace").value = store.get(LS.place) || (store.get(LS.loc) && store.get(LS.loc) !== DEFAULT_LOC ? store.get(LS.loc) : "Düsseldorf"); $("placeHits").innerHTML = "";
   $("setDemoTime").value = store.get(LS.demoTime) || ""; $("setLevel").value = String(level());
-  show("setKueche", !DEMO && !!store.get(LS.key));
+  show("setKueche", !DEMO && !!store.get(LS.key)); show("setQr", !DEMO && !!store.get(LS.key));
   $("ver").textContent = `Version ${VERSION}${DEMO ? ", Demo" : ""}`;
   const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(store.get(LS.url) || ""); $("sqlOpen").href = `https://supabase.com/dashboard/project/${ref ? ref[1] : "_"}/sql/new`;
   calEdit = ""; calMsg = null; renderCalRows(); show("dlgSettings"); if (k) editCal(k);
