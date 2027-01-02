@@ -335,6 +335,7 @@
   #tdAdd{margin-top:8px}
   #tdAdd .tdopts{margin:10px 0 2px}#tdAdd:not(.open) .tdopts{display:none}
   .page .tin{padding:10px 2px}.page .ttl{font-size:19px}
+  .dbhint:empty{display:none}.dbhint{background:var(--sunsoft);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:16px;line-height:1.4}.dbhint ol{margin:6px 0 0;padding-left:22px}.dbhint .row{margin-top:10px}.dbhint .btn:not(.primary){background:var(--card)}.dbhint small{display:block;margin-top:8px;font-size:14px}
   .tdhint,.outnote{font-size:15px;font-weight:800;background:var(--sunsoft);border-radius:14px;padding:10px 12px;margin-top:10px;line-height:1.35}
   .sfcount{font-size:18px;font-weight:900;color:var(--muted)}
   .sf-right{display:flex;align-items:center;gap:10px}
@@ -643,6 +644,7 @@
         <div class="whens" id="tdWhen" role="group" aria-label="Fällig"><button type="button" data-v="0" aria-pressed="false">Heute</button><button type="button" data-v="1" aria-pressed="false">Morgen</button></div>
       </div>
     </form>
+    <div class="dbhint"></div>
     <div id="tdList"></div>
   </div>
 </section>
@@ -656,6 +658,7 @@
       <input id="sfInput" placeholder="Was fehlt? z. B. 2 Milch" aria-label="Artikel hinzufügen" enterkeyhint="done" maxlength="120">
       <button type="submit" aria-label="Hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
     </form>
+    <div class="dbhint"></div>
     <div class="chips" id="sfChips"></div>
     <div id="sfList"></div>
     <button type="button" class="btn primary sf-done hidden" id="sfDone" data-act="clear">Einkauf fertig, Erledigte löschen</button>
@@ -898,12 +901,12 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.5";
+const VERSION = "3.6";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
   cache: "ft_items_cache", queue: "ft_queue", freq: "ft_freq", level: "ft_level", stickers: "ft_stickers", skill: "ft_skill",
-  todosCache: "ft_todos_cache", demoTodos: "ft_demo_todos", me: "ft_me", lastMode: "ft_mode", routine: "ft_routine",
+  todosCache: "ft_todos_cache", demoTodos: "ft_demo_todos", me: "ft_me", rett: "ft_rettung", lastMode: "ft_mode", routine: "ft_routine",
   out: "ft_termine", outOld: "ft_ausflug", outOpt: "ft_ausflug_filter" };
 const COOK_URL = "https://stefanxroemer-bit.github.io/BakeBook/"; // Römers Küche
 const DEFAULT_LOC = "51.2217, 6.7762"; // Düsseldorf
@@ -1836,11 +1839,45 @@ function setNet() {
   if (!n) { netSeit = 0; clearTimeout(netT); } else if (!netSeit) { netSeit = Date.now(); clearTimeout(netT); netT = setTimeout(setNet, 4000); }
   document.querySelectorAll(".netinfo").forEach((el) => { el.textContent = txt; });
 }
-let flushing = false, rev = 0;
-async function flush() {
-  if (DEMO || !sb || flushing) return;
+/* ---------- Datenbank gibt die Listen nicht frei ----------
+   Seit Herbst 2026 sind neue Tabellen in Supabase für Apps gesperrt, bis sie ausdrücklich freigegeben werden (42501).
+   Dann läuft alles nur auf diesem Gerät. Nichts verwerfen, sichtbar melden, nach der Freigabe alles hochladen. */
+let dbErr = "", dbSql = "";
+const tabFehler = (e) => !!e && (/^(42P01|PGRST205)$/.test(e.code || "") || (e.code === "42501" && /permission denied/i.test(e.message || "")));
+const gerettet = () => getJson(LS.rett, []); // Tabellen, deren Einträge nur auf diesem Gerät liegen
+function dbMelden(table, e) {
+  if (!gerettet().includes(table)) store.set(LS.rett, JSON.stringify([...gerettet(), table]));
+  if (!dbSql) fetch("supabase/abgleich.sql").then((r) => (r.ok ? r.text() : "")).then((t) => { dbSql = t; }).catch(() => {}); // vorab laden: iPhone kopiert nur direkt beim Antippen
+  const neuF = e.code || "?"; if (dbErr !== neuF) { dbErr = neuF; renderDb(); }
+}
+function renderDb() {
+  const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(store.get(LS.url) || "");
+  const h = dbErr ? `<b>Die Listen werden noch nicht abgeglichen</b><br>Die Datenbank muss sie einmal freigeben. Einträge bleiben solange auf diesem Gerät.
+    <ol><li>SQL kopieren</li><li>Supabase öffnen, einfügen, „Run“ drücken</li><li>Zurück in die App</li></ol>
+    <div class="row"><button type="button" class="btn primary" data-act="dbsql">SQL kopieren</button><a class="btn" href="https://supabase.com/dashboard/project/${ref ? ref[1] : "_"}/sql/new" target="_blank" rel="noopener noreferrer">Supabase öffnen</a></div><small>Meldung ${esc(dbErr)}</small>` : "";
+  document.querySelectorAll(".dbhint").forEach((el) => { el.innerHTML = h; });
+}
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest('[data-act="dbsql"]'); if (!b) return;
+  try { if (!dbSql) throw new Error("noch nicht geladen"); await navigator.clipboard.writeText(dbSql); b.textContent = "Kopiert"; setTimeout(() => { b.textContent = "SQL kopieren"; }, 3000); }
+  catch (e) { window.open("https://github.com/stefanxroemer-bit/Familienorganizer/blob/main/supabase/abgleich.sql", "_blank", "noopener"); }
+});
+// Erster Abruf nach der Freigabe: was nur hier lag, hochladen. Ergebnis: vollständige Liste, oder null = später noch einmal
+async function retten(table, lokal, data) {
+  if (gerettet().includes(table)) {
+    const da = new Set(data.map((x) => x.id)), fehlt = lokal.filter((x) => x.id && !da.has(x.id));
+    if (fehlt.length) { const { error } = await sb.from(table).upsert(fehlt, { onConflict: "id", ignoreDuplicates: true }); if (error) { console.error(error); return null; } data = [...data, ...fehlt]; }
+    store.set(LS.rett, JSON.stringify(gerettet().filter((t) => t !== table)));
+  }
+  if (dbErr && !gerettet().length) { dbErr = ""; renderDb(); }
+  return data;
+}
+let flushP = null, rev = 0;
+// Einkauf und Aufgaben warten auf denselben Durchlauf, sonst überspringt die zweite Liste ihr Nachladen
+const flush = () => (flushP = flushP || flushLauf().finally(() => { flushP = null; }));
+async function flushLauf() {
+  if (DEMO || !sb) return;
   if (!getQ().length) { setNet(); return; }
-  flushing = true;
   try {
     let q;
     while ((q = getQ()).length) {
@@ -1849,11 +1886,12 @@ async function flush() {
         : op.op === "update" ? await t.update(op.set).eq("id", op.id)
         : await t.delete().in("id", op.ids);
       // Netz, Anmeldung oder Server gestört: behalten und später erneut. Nur endgültig abgelehnte Schritte verwerfen.
+      if (tabFehler(res.error)) { dbMelden(op.table || "shopping_items", res.error); break; }
       if (res.error) { if (isNetErr(res.error) || !res.status || [401, 408, 429].includes(res.status) || res.status >= 500) break; console.error(res.error); }
       setQ(getQ().slice(1)); // neu lesen: während des Wartens können Schritte dazugekommen sein
     }
   } catch (e) { console.error(e); }
-  flushing = false; setNet();
+  setNet();
 }
 
 async function loadItems() {
@@ -1861,9 +1899,11 @@ async function loadItems() {
   await flush();
   if (getQ().length) { renderItems(); return; } // noch nicht abgeglichen: lokale Liste behalten
   const v = rev;
-  const { data, error } = await sb.from("shopping_items").select("*").order("created_at", { ascending: true });
-  if (error) { console.error(error); setNet(); return; }
+  let { data, error } = await sb.from("shopping_items").select("*").order("created_at", { ascending: true });
+  if (error) { console.error(error); if (tabFehler(error)) { dbMelden("shopping_items", error); renderItems(); } setNet(); return; }
   if (v !== rev) return loadItems(); // währenddessen hier geändert: Antwort ist veraltet
+  data = await retten("shopping_items", items, data); if (!data) return;
+  if (v !== rev) return loadItems();
   itReady = true; items = pendingDel ? data.filter((i) => !pendingDel.removed.some((r) => r.id === i.id)) : data;
   saveLocal(); renderItems(); setNet();
 }
@@ -2010,6 +2050,7 @@ function umzug() { // die Kachel blendet unten ein, statt quer über den Schirm 
 // kurz stehen lassen, damit man den Haken sieht, bevor die Zeile umzieht
 const HOLD = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 340);
 function renderItems() {
+  if (!itReady && !items.length && dbErr) { $("sfList").innerHTML = ""; return; }
   if (!itReady && !items.length) { $("sfList").innerHTML = srv === "weg" || srv === "offline" ? '<div class="empty">Die Liste erscheint, sobald der Server wieder da ist. Neues kannst du schon eintragen.</div>' : skel(5, "Einkaufsliste wird geladen"); return; }
   renderFocus();
 }
@@ -2105,7 +2146,7 @@ window.addEventListener("online", () => { setNet(); loadItems(); loadTodos(); })
 const PEOPLE = { beide: "Beide", stefan: "Stefan", kiara: "Kiara" };
 const REPEAT = { none: "", daily: "täglich", weekly: "wöchentlich", monthly: "monatlich" };
 let tdShowDone = false;
-let todos = [], tdError = "", editId = null, tdReady = false, tdHold = 0, tdLater, neu = { id: "", at: 0 };
+let todos = [], editId = null, tdReady = false, tdHold = 0, tdLater, neu = { id: "", at: 0 };
 const todayKey = () => ymd(clock());
 const tdKey = () => (DEMO ? LS.demoTodos : LS.todosCache);
 const saveTodos = () => store.set(tdKey(), JSON.stringify(todos));
@@ -2130,10 +2171,12 @@ async function loadTodos() {
   await flush();
   if (getQ().length) { renderTodos(); return; }
   const v = rev;
-  const { data, error } = await sb.from("todos").select("*").order("created_at", { ascending: true });
-  if (error) { console.error(error); tdError = /todos/.test(error.message || "") && !isNetErr(error) ? "Die Tabelle für Todos fehlt noch: todos.sql in Supabase ausführen." : ""; renderTodos(); return; }
+  let { data, error } = await sb.from("todos").select("*").order("created_at", { ascending: true });
+  if (error) { console.error(error); if (tabFehler(error)) dbMelden("todos", error); renderTodos(); return; }
   if (v !== rev) return loadTodos();
-  tdError = ""; tdReady = true; todos = data; saveTodos(); renderTodos();
+  data = await retten("todos", todos, data); if (!data) return;
+  if (v !== rev) return loadTodos();
+  tdReady = true; todos = data; saveTodos(); renderTodos();
 }
 function tdCommit(op) {
   saveTodos(); renderTodos();
@@ -2200,7 +2243,8 @@ const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.cr
 function renderTodos() {
   const w = tdHold - Date.now(); clearTimeout(tdLater);
   if (w > 0) { tdLater = setTimeout(renderTodos, w + 5); return; }
-  if (!tdReady && !todos.length && !tdError) {
+  if (!tdReady && !todos.length) {
+    if (dbErr) { $("tdList").innerHTML = $("famTdMore").innerHTML = ""; $("famTdList").innerHTML = '<div class="empty">Die Listen werden noch nicht abgeglichen.<br><a class="fitmore" href="#todos">So geht es</a></div>'; return; }
     const h = srv === "weg" || srv === "offline" ? '<div class="empty">Die Aufgaben erscheinen, sobald der Server wieder da ist. Neue kannst du schon eintragen.</div>' : skel(3, "Aufgaben werden geladen");
     $("tdList").innerHTML = $("famTdList").innerHTML = h; $("famTdMore").innerHTML = ""; return;
   }
@@ -2217,11 +2261,10 @@ function renderTodos() {
     ["Später", open.filter((t) => t.due >= wk)],
     ["Ohne Datum", open.filter((t) => !t.due)],
   ];
-  let h = tdError ? `<div class="tdhint">${esc(tdError)}</div>` : "";
-  h += groups.filter(([, l]) => l.length).map(([n, l, c]) => `<div class="tgrp ${c || ""}">${n}</div>${l.map((t) => todoHtml(t, c === "today" || c === "tm" ? "gruppe" : "")).join("")}`).join("");
+  let h = groups.filter(([, l]) => l.length).map(([n, l, c]) => `<div class="tgrp ${c || ""}">${n}</div>${l.map((t) => todoHtml(t, c === "today" || c === "tm" ? "gruppe" : "")).join("")}`).join("");
   if (done.length) h += `<button class="tgrp" type="button" id="tdDoneToggle">${tdShowDone ? "Erledigte ausblenden" : "Erledigte der letzten 7 Tage"}</button>`
     + (tdShowDone ? done.map((t) => todoHtml(t)).join("") : "");
-  if (!open.length && !tdError) h = `<div class="empty" style="padding:16px 2px">Alles erledigt. Neue Aufgaben kommen oben rein.</div>` + h;
+  if (!open.length) h = `<div class="empty" style="padding:16px 2px">Alles erledigt. Neue Aufgaben kommen oben rein.</div>` + h;
   malen($("tdList"), h, ".trow,.tgrp");
   // Übersicht: gerade Angelegtes zuerst, dann überfällig, heute, ohne Datum, morgen, später
   const rank = (t) => (t.id === neu.id && Date.now() - neu.at < 6e5 ? 0 : t.due && t.due < tk ? 1 : t.due === tk ? 2 : !t.due ? 3 : 4);
@@ -2715,7 +2758,7 @@ function zugangNehmen(z) {
   const alt = normUrl(store.get(LS.url)), host = (u) => u.replace("https://", "");
   if (alt && alt !== z.url) { // fremder Server: nie still wechseln, und nichts vom alten mitnehmen
     if (!confirm(`Dieses Gerät ist schon mit ${host(alt)} verbunden. Zu ${host(z.url)} wechseln?`)) return false;
-    dropSession(); [LS.cache, LS.todosCache, LS.queue, LS.cal].forEach(store.del);
+    dropSession(); [LS.cache, LS.todosCache, LS.queue, LS.rett, LS.cal].forEach(store.del);
   }
   store.del(LS.demo); store.set(LS.url, z.url); store.set(LS.key, z.key);
   $("loginMail").value = z.mail;
@@ -2934,7 +2977,7 @@ function openSettings(k = "") {
   $("setPlace").value = store.get(LS.place) || (store.get(LS.loc) && store.get(LS.loc) !== DEFAULT_LOC ? store.get(LS.loc) : "Düsseldorf"); $("placeHits").innerHTML = "";
   $("setDemoTime").value = store.get(LS.demoTime) || ""; $("setLevel").value = String(level());
   show("setKueche", !DEMO && !!store.get(LS.key)); show("setQr", !DEMO && !!store.get(LS.key)); show("setPw", !DEMO && !isWall() && hasStoredSession());
-  $("ver").textContent = `Version ${VERSION}${DEMO ? ", Demo" : ""}`;
+  const srvN = normUrl(store.get(LS.url)).replace("https://", "").replace(".supabase.co", ""); $("ver").textContent = `Version ${VERSION}${DEMO ? ", Demo" : srvN ? `, Server ${srvN}` : ""}`; // gleicher Server auf allen Geräten?
   const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(store.get(LS.url) || ""); $("sqlOpen").href = `https://supabase.com/dashboard/project/${ref ? ref[1] : "_"}/sql/new`;
   calEdit = ""; calMsg = null; renderCalRows(); show("dlgSettings"); if (k) editCal(k);
 }
@@ -2967,10 +3010,10 @@ $("setDemoTime").onchange = () => { store.set(LS.demoTime, $("setDemoTime").valu
 const dropSession = () => { try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
 $("btnLogout").onclick = async () => {
   if (DEMO) { [LS.demo, LS.demoItems, LS.demoTime, LS.demoTodos].forEach(store.del); if (location.hash) history.replaceState(null, "", location.pathname); location.reload(); return; }
-  if (getQ().length && !confirm("Es gibt noch nicht abgeglichene Änderungen. Trotzdem abmelden?")) return;
+  if ((getQ().length || gerettet().length) && !confirm("Es gibt noch nicht abgeglichene Änderungen. Trotzdem abmelden?")) return;
   // nur dieses Gerät: ohne "local" würde Supabase alle Geräte des Familienkontos abmelden
   try { if (sb) await withTimeout(sb.auth.signOut({ scope: "local" }), 5000, "Abmelden dauert zu lange"); } catch (e) { console.error(e); }
-  dropSession(); [LS.cache, LS.todosCache, LS.queue, LS.cal, LS.out].forEach(store.del); location.reload();
+  dropSession(); [LS.cache, LS.todosCache, LS.queue, LS.rett, LS.cal, LS.out].forEach(store.del); location.reload();
 };
 $("btnDemo").onclick = startDemo;
 // Adresse und öffentlicher Schlüssel, kein Passwort: anmelden muss man sich in Römers Küche trotzdem

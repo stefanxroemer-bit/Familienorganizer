@@ -22,6 +22,8 @@ Zum Ausprobieren ohne Konto: `#demo`.
 | Einkauf | Kacheln mit Bild: Tabelle `ARTIKEL` ordnet Namen ein Bild zu (Bögen 18 bis 21 in `BOEGEN`), `KATALOG` liefert Vorschläge, `mitMenge` macht aus „2 Milch" „Milch (2)" |
 | Gänge | Block `GAENGE` bis `gangVon` steht wortgleich in Römers Küche. Änderungen immer in beiden Apps |
 
+**Listen werden nicht abgeglichen (Meldung 42501 oder PGRST205):** `supabase/abgleich.sql` einmal ausführen. Seit Herbst 2026 gibt Supabase neue Tabellen nicht mehr von selbst für Apps frei. Die App behält Einträge solange auf dem Gerät und lädt sie danach hoch.
+
 ## Keine Geheimnisse im Code
 
 - Supabase-Adresse und Publishable Key werden **pro Gerät** eingegeben, nicht im Repo gespeichert.

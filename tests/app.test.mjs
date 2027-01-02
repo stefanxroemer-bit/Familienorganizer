@@ -274,7 +274,7 @@ test("Endgültiges nur durch Gedrückthalten", async () => {
 });
 test("Weiteres Gerät per QR-Code: zeigen, scannen, anmelden", async () => {
   const K = { ...KONTO, ft_key: "sb_publishable_KindDemoKochen-1234567890_abcdef" }, a = await open(HANDY, { hash: "einkaufen", demo: false, ls: K, api: fakeApi(), at: null });
-  await a.evaluate(() => T("openSettings")()); await a.tap("#btnQr"); await a.waitForSelector("#qrPic svg"); eq(await a.evaluate(AUDIT), []); const bild = (await a.locator("#qrPic").screenshot()).toString("base64"), link = await a.evaluate(() => T("zugangLink")()); eq(a.errs, []);
+  await a.evaluate(() => T("openSettings")()); await a.tap("#btnQr"); await a.waitForSelector("#qrPic svg"); await a.waitForTimeout(400); eq(await a.evaluate(AUDIT), []); const bild = (await a.locator("#qrPic").screenshot()).toString("base64"), link = await a.evaluate(() => T("zugangLink")()); eq(a.errs, []);
   ok(link.includes("a%40example.org") && !/access_token|refresh/.test(link), link);
   const kamera = (p, src) => p.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement("canvas"); c.width = 1280; c.height = 720; const g = c.getContext("2d"); setInterval(() => { g.fillStyle = "#987"; g.fillRect(0, 0, 1280, 720); g.translate(640, 360); g.rotate(0.12); g.drawImage(i, -210, -210, 420, 420); g.setTransform(1, 0, 0, 1, 0, 0); }, 60); window.strom = c.captureStream(15); navigator.mediaDevices.getUserMedia = async () => window.strom; }, src);
   const api = fakeApi(), h = api.handle; api.handle = (r) => (/\/token/.test(r.request().url()) ? (api.log.push(r.request().postDataJSON()), r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" }, body: K["sb-abc-auth-token"] })) : h(r));
@@ -304,6 +304,22 @@ test("Passwort ändern am angemeldeten Handy, nicht am Wandgerät", async () => 
   schlecht = false; await p.tap("#pwForm [type=submit]"); await p.waitForTimeout(500); ok(!(await p.locator("#dlgPw").isVisible()), "bleibt offen"); ok(/gespeichert/.test(await p.innerText("#toast")), "Hinweis"); eq(api.log.filter((x) => x.password).pop().password, "Sommer-Regen-42");
   eq(await p.evaluate(() => [document.querySelector("#pwNeu").value, document.querySelector("#pwNeu").type, T("hasStoredSession")(), JSON.stringify(localStorage).includes("Sommer")]), ["", "password", true, false]); eq(p.errs, []);
   const w = await open(IPAD, { hash: "wand", demo: false, ls: KONTO, api, at: null, wait: 900 }); await w.evaluate(() => T("openSettings")()); ok(!(await w.locator("#setPw").isVisible()), "am Wandgerät sichtbar");
+});
+test("Gesperrte Tabellen: sichtbar melden, nichts verlieren, nach der Freigabe hochladen", async () => {
+  for (const [code, message, status] of [["42501", "permission denied for table todos", 403], ["PGRST205", "Could not find the table 'public.todos' in the schema cache", 404]]) {
+    const api = fakeApi(), h = api.handle; let zu = true;
+    api.handle = (r) => (zu && /rest\/v1\/(todos|shopping_items)/.test(r.request().url()) && r.request().method() !== "OPTIONS" ? r.fulfill({ status, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" }, body: JSON.stringify({ code, message }) }) : h(r));
+    const alt = (o) => JSON.stringify([{ id: "11111111-1111-4111-8111-111111111111", done: false, done_at: null, created_at: "2026-12-30T10:00:00Z", ...o }]); // mit der alten Version nur lokal gespeichert
+    const ls = { ...KONTO, ft_items_cache: alt({ name: "Senf" }), ft_todos_cache: alt({ title: "Keller", assignee: "beide", due: null, repeat: "none" }) };
+    const p = await open(HANDY, { hash: "einkaufen", demo: false, ls, api, at: null, wait: 1200 }); ok((await p.innerText("#vShop .dbhint")).includes(code), "kein Hinweis"); eq(await p.evaluate(AUDIT), []);
+    await p.fill("#sfInput", "Milch"); await p.keyboard.press("Enter"); await go(p, "todos"); ok(await p.locator("#vTodo .dbhint [data-act=dbsql]").isVisible(), "kein Knopf"); ok(/grant select/.test(await p.evaluate(() => T("dbSql"))), "SQL fehlt");
+    await p.waitForTimeout(300); eq(await p.evaluate(() => T("getQ")().length), 1, "verworfen");
+    const leer = await open(IPAD, { hash: "einkaufen", demo: false, ls: KONTO, api, at: null, wait: 1200 }); eq(await leer.locator(".skel:visible").count(), 0, "lädt ewig"); await go(leer, "wand"); ok((await leer.innerText("#famTdList")).includes("nicht abgeglichen"), "Wand schweigt");
+    zu = false; for (const x of [leer, p, leer]) { await x.evaluate(() => T("reloadAll")()); await x.waitForTimeout(900); }
+    eq(api.db.shopping_items.map((x) => x.name).sort(), ["Milch", "Senf"]); eq(api.db.todos.map((x) => x.title), ["Keller"]);
+    eq(await p.innerText("#vTodo .dbhint"), "", "Hinweis bleibt"); ok((await leer.innerText("#famTdList")).includes("Keller"), "iPad leer"); eq(await p.evaluate(() => [T("getQ")().length, T("gerettet")().length, T("items").length]), [0, 0, 2]);
+    api.db.shopping_items = api.db.shopping_items.filter((x) => x.name !== "Senf"); await p.evaluate(() => T("reloadAll")()); await p.waitForTimeout(600); eq(api.db.shopping_items.length, 1, "Gelöschtes kommt zurück"); eq(p.errs, []);
+  }
 });
 test("Routine füllt das Herz Schritt für Schritt", async () => {
   const p = await open(IPAD, { hash: "kind", at: "2026-12-28T07:30:00+01:00" }); const v = () => p.locator("#kTask .heart").getAttribute("data-n");

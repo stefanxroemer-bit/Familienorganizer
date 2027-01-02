@@ -19,10 +19,22 @@ create index if not exists todos_open_due on public.todos (done, due);
 -- Zugriff nur für eingeloggte Familienmitglieder
 alter table public.todos enable row level security;
 
+-- Freigabe für die App (seit Herbst 2026 in Supabase nötig). Nur angemeldet, ohne Anmeldung kein Zugriff
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.todos to authenticated;
+revoke all on public.todos from anon;
+
 drop policy if exists "Familie darf alles" on public.todos;
 create policy "Familie darf alles" on public.todos
   for all to authenticated
   using (true) with check (true);
 
 -- Live-Sync (Änderungen erscheinen sofort auf allen Geräten)
-alter publication supabase_realtime add table public.todos;
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'todos') then
+    alter publication supabase_realtime add table public.todos;
+  end if;
+end $$;
+
+-- App sieht die Änderung sofort
+notify pgrst, 'reload schema';
