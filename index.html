@@ -901,12 +901,12 @@
 import { createClient } from "./lib/supabase.js";
 import ICAL from "./lib/ical.js";
 
-const VERSION = "3.6";
+const VERSION = "3.6.1";
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const LS = { url: "ft_url", key: "ft_key", kid: "ft_kid", loc: "ft_loc", place: "ft_place", cal: "ft_kalender", wx: "ft_wetter", demo: "ft_demo", demoItems: "ft_demo_items", demoTime: "ft_demo_time",
   cache: "ft_items_cache", queue: "ft_queue", freq: "ft_freq", level: "ft_level", stickers: "ft_stickers", skill: "ft_skill",
-  todosCache: "ft_todos_cache", demoTodos: "ft_demo_todos", me: "ft_me", rett: "ft_rettung", lastMode: "ft_mode", routine: "ft_routine",
+  todosCache: "ft_todos_cache", demoTodos: "ft_demo_todos", me: "ft_me", rett: "ft_rettung", rettAn: "ft_rettung_an", lastMode: "ft_mode", routine: "ft_routine",
   out: "ft_termine", outOld: "ft_ausflug", outOpt: "ft_ausflug_filter" };
 const COOK_URL = "https://stefanxroemer-bit.github.io/BakeBook/"; // Römers Küche
 const DEFAULT_LOC = "51.2217, 6.7762"; // Düsseldorf
@@ -2865,7 +2865,10 @@ function startApp() {
   if (started) { show("dlgLogin", false); reloadAll(); return; } // nach erneuter Anmeldung
   started = true;
   show("dlgLogin", false); show("app"); show("vKid"); show("vTodo"); show("vShop"); show("vCook"); show("vOut"); show("modeNav");
-  if (!DEMO) { itReady = store.get(LS.cache) !== null; tdReady = store.get(LS.todosCache) !== null; items = getJson(LS.cache, []); todos = getJson(LS.todosCache, []); store.del(LS.outOld); restoreCal(); const w = getJson(LS.wx, null); if (w && Date.now() - w.at < 12 * 36e5) { wx = w.wx; wxAt = w.at; } } // sofort aus dem Gerätespeicher, auch ohne Netz
+  if (!DEMO) { itReady = store.get(LS.cache) !== null; tdReady = store.get(LS.todosCache) !== null; items = getJson(LS.cache, []); todos = getJson(LS.todosCache, []); store.del(LS.outOld);
+    // Einmal nach dem Update: Ältere Versionen haben Fehler der Datenbank verschwiegen. Was nur hier liegt, beim ersten Abruf hochladen, egal wann die Freigabe kam
+    if (!store.get(LS.rettAn)) { store.set(LS.rettAn, "1"); if (items.length || todos.length) store.set(LS.rett, JSON.stringify(["shopping_items", "todos"])); }
+    restoreCal(); const w = getJson(LS.wx, null); if (w && Date.now() - w.at < 12 * 36e5) { wx = w.wx; wxAt = w.at; } } // sofort aus dem Gerätespeicher, auch ohne Netz
   setMode(modeFromHash() || (!isWall() && store.get(LS.lastMode)) || "wand");
   renderWeather(); renderScene(); renderAll(); renderItems(); setNet();
   loadItems(); loadTodos().then(todoFromUrl); loadCalendars(); loadWeather(); subscribeRealtime();

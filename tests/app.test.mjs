@@ -321,6 +321,12 @@ test("Gesperrte Tabellen: sichtbar melden, nichts verlieren, nach der Freigabe h
     api.db.shopping_items = api.db.shopping_items.filter((x) => x.name !== "Senf"); await p.evaluate(() => T("reloadAll")()); await p.waitForTimeout(600); eq(api.db.shopping_items.length, 1, "Gelöschtes kommt zurück"); eq(p.errs, []);
   }
 });
+test("Freigabe kam vor dem Update: nur lokal gespeicherte Einträge gehen trotzdem nicht verloren", async () => {
+  const api = fakeApi(), c = (o) => JSON.stringify([{ id: "22222222-2222-4222-8222-222222222222", done: false, done_at: null, created_at: "2026-12-30T10:00:00Z", ...o }]);
+  const p = await open(HANDY, { hash: "wand", demo: false, ls: { ...KONTO, ft_items_cache: c({ name: "Senf" }), ft_todos_cache: c({ title: "Keller", assignee: "beide", due: null, repeat: "none" }) }, api, at: null, wait: 1500 });
+  eq([api.db.shopping_items.map((x) => x.name), api.db.todos.map((x) => x.title)], [["Senf"], ["Keller"]]); ok((await p.innerText("#famTdList")).includes("Keller"), "verschwunden");
+  api.db.todos = []; await p.reload(); await p.waitForTimeout(1200); eq(api.db.todos.length, 0, "nur einmal"); eq(p.errs, []);
+});
 test("Routine füllt das Herz Schritt für Schritt", async () => {
   const p = await open(IPAD, { hash: "kind", at: "2026-12-28T07:30:00+01:00" }); const v = () => p.locator("#kTask .heart").getAttribute("data-n");
   eq(await v(), "0"); for (let i = 0; i < 5; i++) await p.locator(".rstep").nth(i).tap(); eq(await v(), "5"); ok((await p.innerText("#kTask")).includes("Alles geschafft"), "Lob fehlt"); await p.locator(".rstep").nth(0).tap(); eq(await v(), "4");
